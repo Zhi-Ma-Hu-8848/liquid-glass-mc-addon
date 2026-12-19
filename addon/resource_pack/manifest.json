@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "header": {
+    "name": "液态玻璃 · 实时折射",
+    "description": "Liquid Glass UI by Bilal Abdullah Gürşen · 网易基岩版 OpenGL",
+    "uuid": "6ded4981-2b5a-48c3-9f54-4919a7bf25ad",
+    "version": [1, 3, 0],
+    "min_engine_version": [1, 18, 0]
+  },
+  "modules": [{"type": "resources", "uuid": "59a5b770-1ad9-4c34-89b3-56c022be98a1", "version": [1, 3, 0]}]
+}

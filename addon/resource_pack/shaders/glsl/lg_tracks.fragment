@@ -1,0 +1,89 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_gallery.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_words.h"
+#include "lg_segments.h"
+#include "lg_landscape.h"
+vec3 gBase(vec3 c,float d,float fog) {
+    c*=1.0-.15*exp(-abs(d)*.19);
+    c=mix(c,G_INK,fog*aaMask(d));
+    return mix(c,LG_WHITE,.28*stroke(d+.56,1.0));
+}
+vec3 gTrack(vec3 c,vec2 p,vec4 b,float branch) {
+    float d=pill(p,b);
+    if(d>22.0) return c;
+    c=gBase(c,d,.53);
+    return mix(c,G_ICE,gLabel(p,b,branch));
+}
+vec3 gBar(vec3 c,vec2 p) {
+    float r=pill(p,BOX_RANGE);
+    if(r>22.0) return c;
+    c=gBase(c,r,.46);
+    vec2 q=p-vec2(744.0,278.0);
+    float t=lgBox(q,vec2(94.0,4.0),4.0);
+    vec3 full=mix(c,LG_WHITE,.28);
+    vec3 blue=mix(G_ACCENT,gBright(G_THEME),.25);
+    return mix(c,mix(full,blue,aaMask(p.x-650.0-188.0*G_RANGE.x)),aaMask(t));
+}
+vec3 gSlider(vec3 c,vec2 p) {
+    float d=pill(p,BOX_HOLD);
+    if(d>18.0) return c;
+    c=gBase(c,d,.52);
+    vec2 progress=gPair(G_D.w);
+    float fraction=sat(progress.x);
+    c=mix(c,G_ACCENT,.48*fraction*aaMask(d)*aaMask(p.x-24.0-fraction*232.0));
+    return c;
+}
+vec3 gSwitches(vec3 c,vec2 p) {
+    float d=pill(p,gLive());
+    float k=sat(gPair(G_D.z).x);
+    if(d<8.0) {
+        c=mix(c,mix(mix(c,G_INK,.62),G_ACCENT,k),aaMask(d));
+        c=mix(c,LG_WHITE,.23*stroke(d+.7,1.1));
+    }
+    float j=sat(gPair(G_T.w).x);
+    float e=gBox(p,gDial(),8.5);
+    if(e<4.0) {
+        c=mix(c,mix(mix(c,G_INK,.56),G_ACCENT,j),aaMask(e));
+        c=mix(c,LG_WHITE,.40*stroke(e+1.0,1.65));
+    }
+    return c;
+}
+void main() {
+    vec2 p=lgLocal(lgExtent());
+    vec4 base=texture2D(TEXTURE_0,uv);
+    vec2 st=vec2(uv.x,1.0-uv.y);
+    // Feathered scrim leaves the Minecraft scene available for the full mip chain.
+    vec2 delta=st-vec2(.49,.47);
+    float shade=.42+.37*dot(delta,delta)+.13*smoothstep(.69,1.0,st.y);
+    float luminance=dot(base.rgb,vec3(.2126,.7152,.0722));
+    shade=min(.76,shade+.16*smoothstep(.50,.95,luminance));
+    vec3 dusk=mix(vec3(.026,.054,.129),G_ACCENT,.075+.043*(1.0-st.x));
+    vec3 c=mix(base.rgb,dusk,shade);
+    c+=gBright(G_THEME)*.067*exp(-7.0*length(st-vec2(.14,.19)));
+    if(p.y<78.0) c=gTrack(c,p,BOX_NAV,0.0);
+    else if(G_PAGE==0.0) {
+        if(p.x<302.0 && p.y>345.0) c=gSlider(c,p);
+        else if(p.x>608.0) {
+            if(p.y<212.0) c=gTrack(c,p,BOX_STYLE,1.0);
+            else if(p.y<330.0) c=gBar(c,p);
+            else c=gSwitches(c,p);
+        }
+    } else if(G_PAGE==2.0) {
+        if(p.y>350.0) c=gTrack(c,p,BOX_KIND,2.0);
+    } else if(G_PAGE==3.0) {
+        if(p.x<560.0) c=gCarousel(c,p);
+        else if(p.y>285.0 && p.y<370.0) c=gTrack(c,p,BOX_DIRECTION,3.0);
+    }
+    gl_FragColor=vec4(c,base.a);
+}

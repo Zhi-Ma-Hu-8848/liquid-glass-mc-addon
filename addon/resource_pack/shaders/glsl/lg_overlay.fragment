@@ -1,0 +1,265 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_gallery.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_words.h"
+#include "lg_segments.h"
+#include "lg_lettering.h"
+
+#define POP mod(G_T.x,8.0)
+#define OVER mod(floor(G_T.x/8.0),16.0)
+#define PREFS mod(floor(G_T.x/128.0),16.0)
+#define DIRECTION mod(floor(G_T.x/2048.0),4.0)
+#define ORIG floor(G_T.x/8192.0)
+
+// The overlay samples the already composed page, including the lettering behind the popup.
+vec3 gBlur(vec2 center,float spread) {
+    vec3 result=texture2D(TEXTURE_0,center).rgb;
+    vec2 spoke=vec2(.0,1.0);
+    vec2 extent=EXTRA_VECTOR4.zw*spread*LG_DPR;
+    for(int i=0;i<24;i++) {
+        float f=sqrt((float(i)+.4)/24.0);
+        result+=texture2D(TEXTURE_0,center+extent*f*spoke).rgb;
+        spoke=mat2(-.737369,.675490,-.675490,-.737369)*spoke;
+    }
+    return result*.04;
+}
+
+vec3 gPane(vec3 c,vec2 p,vec4 b,float r,float theme) {
+    float d=gBox(p,b,r);
+    if(d>19.0) return c;
+    float shadow=1.0-smoothstep(-12.0,19.0,gBox(p-vec2(0.0,7.0),b,r));
+    c*=1.0-.33*shadow;
+    if(d>1.0) return c;
+    vec2 q=p-b.xy;
+    vec2 cap=b.zw*.5;
+    vec2 grad=q-clamp(q,-cap+r,cap-r);
+    vec2 normal=grad/max(.01,length(grad));
+    float f=smoothstep(-18.0,0.0,d);
+    vec2 st=uv+vec2(-1.0,1.0)*normal*f*LG_DPR*EXTRA_VECTOR4.zw*16.0;
+    vec3 tint=mix(vec3(.049,.082,.138),G_ACCENT,.057);
+    vec3 glass=mix(gBlur(st,10.0-4.0*f),tint,theme);
+    glass+=.072*f*vec3(.65,.82,1.0);
+    float rim=.31+.27*pow(abs(dot(normal,vec2(.6,.8))),2.0);
+    glass=mix(glass,LG_WHITE,rim*stroke(d+.73,1.13));
+    glass+=vec3(.076)*exp(-abs(d+2.4)*1.12)*sat(-normal.y);
+    return mix(c,glass,aaMask(d));
+}
+
+vec3 gSelectLine(vec3 c,vec2 p,vec4 b,bool chosen) {
+    return mix(c,chosen?G_ACCENT:LG_WHITE,(chosen?.77:.14)*aaMask(pill(p,b)));
+}
+vec3 gMatches(vec3 c,vec2 q) {
+    float total=floor(G_T.w/32.0);
+    float start=mod(G_T.w,32.0);
+    if(q.y<182.0) {
+        if(total<.5) {
+            c=mix(c,G_CLOUD,gSearch((q-vec2(185.0,62.0))*.67));
+            return mix(c,LG_WHITE,word(q-vec2(185.0,108.0),W_EMPTY));
+        }
+        float j=clamp(floor((q.y-7.0)/43.0),0.0,3.0);
+        float item=mod(floor(G_T.z/exp2(5.0*j)),32.0)-1.0;
+        if(item<0.0) return c;
+        vec2 r=q-vec2(0.0,28.5+43.0*j);
+        if(OVER==3.0+j) c=gSelectLine(c,r,vec4(185.0,0.0,354.0,41.0),true);
+        c=mix(c,LG_WHITE,gTitle(r-vec2(20.0,0.0),item));
+        c=mix(c,G_ICE,.86*gApi(r-vec2(232.0,0.0),item));
+        return mix(c,LG_WHITE,.81*gChevron((r-vec2(343.0,0.0))*1.17));
+    }
+    c=mix(c,LG_WHITE,.18*gRule(q,13.0,182.0,344.0));
+    float a=leading(q-vec2(19.0,206.0),W_TOTAL);
+    a+=gNumber(q-vec2(52.0,206.0),total,gWidth(total),15.0,false);
+    a+=leading(q-vec2(68.0,206.0),W_MATCH);
+    float prev=start>.5?1.0:.28;
+    float next=start+4.0<total?1.0:.28;
+    a+=prev*gChevron((q-vec2(290.0,206.0))*vec2(-1.05,1.05));
+    a+=next*gChevron((q-vec2(340.0,206.0))*1.05);
+    c=mix(c,LG_WHITE,(OVER==10.0?.25:.11)*aaMask(length(q-vec2(290.0,206.0))-17.0));
+    c=mix(c,LG_WHITE,(OVER==11.0?.25:.11)*aaMask(length(q-vec2(340.0,206.0))-17.0));
+    return mix(c,G_ICE,sat(a));
+}
+vec3 gPalette(vec3 c,vec2 p,bool swatches) {
+    if(swatches) {
+        c=mix(c,G_ICE,leading(p-vec2(19.0,25.0),W_COLOR));
+        float ix=clamp(floor((p.x-11.0)/56.0),.0,3.0);
+        vec2 q=p-vec2(39.0+ix*56.0,72.0);
+        c=gDot(c,q,ix,OVER==3.0+ix?21.0:18.0);
+        return mix(c,LG_WHITE,ix==G_THEME?gCheck(q):0.0);
+    }
+    float i=clamp(floor((p.y-6.0)/42.0),0.0,3.0);
+    vec2 q=p-vec2(0.0,27.0+42.0*i);
+    if(OVER==i+3.0 || G_THEME==i) c=gSelectLine(c,q,vec4(185.0,0.0,354.0,40.0),G_THEME==i);
+    c=gDot(c,q-vec2(31.0,0.0),i,9.0);
+    float a=leading(q-vec2(53.0,0.0),gThemeWord(i));
+    if(i==G_THEME) a+=gCheck(q-vec2(336.0,0.0));
+    return mix(c,LG_WHITE,sat(a));
+}
+vec3 gQuick(vec3 c,vec2 p) {
+    float i=clamp(floor((p.y-6.0)/42.0),0.0,2.0);
+    vec2 q=p-vec2(0.0,28.0+42.0*i);
+    if(OVER==3.0+i) c=gSelectLine(c,q,vec4(123.0,0.0,230.0,40.0),true);
+    vec4 label=i==0.0?W_QUICK0:(i==1.0?W_QUICK1:(G_RUN?W_QUICK2:W_QUICK3));
+    vec2 icon=q-vec2(30.0,0.0);
+    float a=leading(q-vec2(52.0,0.0),label);
+    a+=i==0.0?gTime(icon):(i==1.0?gRefresh(icon):gSliders(icon));
+    return mix(c,LG_WHITE,sat(a));
+}
+vec3 gPrefs(vec3 c,vec2 p,bool radio) {
+    float i=clamp(floor((p.y-6.0)/42.0),0.0,radio?2.0:3.0);
+    vec2 q=p-vec2(0.0,27.0+42.0*i);
+    if(radio) {
+        bool selected=mod(PREFS,4.0)==i;
+        if(selected || OVER==7.0+i) c=gSelectLine(c,q,vec4(110.0,0.0,204.0,40.0),selected);
+        float r=length(q-vec2(30.0,0.0));
+        float a=stroke(r-7.8,1.6)+(selected?aaMask(r-4.1):0.0);
+        a+=leading(q-vec2(52.0,0.0),gStyleWord(i));
+        return mix(c,LG_WHITE,sat(a));
+    }
+    if(OVER==3.0+i || (i==3.0 && POP==6.0)) c=gSelectLine(c,q,vec4(123.0,0.0,230.0,40.0),true);
+    vec4 title=i==0.0?W_PREFS0:(i==1.0?W_PREFS1:(i==2.0?W_PREFS2:W_PREFS3));
+    float a=leading(q-vec2(22.0,0.0),title);
+    q.x-=214.0;
+    if(i<3.0) {
+        bool on=i==0.0?G_DIAL:(i==1.0?gFlag(PREFS,4.0)>.5:G_PLAY);
+        float d=lgBox(q,vec2(9.6),5.5);
+        c=mix(c,on?G_ACCENT:LG_WHITE,(on?1.0:.22)*aaMask(d));
+        c=mix(c,LG_WHITE,.44*stroke(d+.6,1.1));
+        if(on) a+=gCheck(q*1.39);
+    } else a+=gChevron(q);
+    return mix(c,LG_WHITE,sat(a));
+}
+
+vec3 gDialog(vec3 c,vec2 p) {
+    float d=length(p-vec2(302.0,184.0))-23.0;
+    c=mix(c,G_ACCENT,.86*aaMask(d));
+    c=mix(c,LG_WHITE,gRefresh(p-vec2(302.0,184.0)));
+    float a=leading(p-vec2(346.0,184.0),W_RESETQ);
+    float b=leading(p-vec2(278.0,228.0),W_DIALOGLINE1);
+    b+=leading(p-vec2(278.0,252.0),W_DIALOGLINE2);
+    c=mix(c,G_ICE,sat(b));
+    float left=pill(p,BOX_CANCEL);
+    float right=pill(p,BOX_CONFIRM);
+    c=mix(c,LG_WHITE,(OVER==1.0?.23:.11)*aaMask(left));
+    c=mix(c,mix(G_ACCENT,LG_WHITE,OVER==2.0?.17:0.0),aaMask(right));
+    c=mix(c,LG_WHITE,.42*stroke(min(left,right)+.74,1.2));
+    a+=word(p-BOX_CANCEL.xy,W_CANCEL)+word(p-BOX_CONFIRM.xy,W_CONFIRM);
+    return mix(c,LG_WHITE,sat(a));
+}
+
+vec3 gPopup(vec3 c,vec2 p,float kind,float spring) {
+    if(spring<=.002) return c;
+    vec4 b=BOX_RESULTS;
+    vec4 anchor=BOX_SEARCH;
+    if(kind==2.0) { b=BOX_PALETTE; anchor=BOX_SELECT; }
+    if(kind==3.0) { b=BOX_QUICK; anchor=BOX_DROPDOWN; }
+    if(kind==4.0) { b=BOX_SWATCHES; anchor=BOX_POPOVER; }
+    if(kind==5.0 || kind==6.0) { b=BOX_PREFS; anchor=BOX_MENU; }
+    if(kind==7.0) { b=BOX_MODAL; anchor=b+vec4(0.0,86.0,0.0,0.0); }
+    if(kind==8.0) { b=BOX_SUBMENU; anchor=vec4(213.0,340.0,48.0,48.0); }
+    float n=sat(spring);
+    if(kind==7.0) c=mix(c,vec3(.011,.025,.060),.55*n);
+    vec4 current=mix(anchor,b,spring);
+    vec2 scale=current.zw/b.zw;
+    float edge=gBox(p,current,22.0);
+    if(edge>=20.0) return c;
+    vec3 glass=gPane(c,p,current,22.0,.84);
+    if(edge<0.0 && n>.3) {
+        vec2 q=(p-current.xy)/scale+b.zw*.5;
+        vec3 ink=glass;
+        if(kind==1.0) ink=gMatches(glass,q);
+        if(kind==2.0 || kind==4.0) ink=gPalette(glass,q,kind==4.0);
+        if(kind==3.0) ink=gQuick(glass,q);
+        if(kind==5.0 || kind==6.0 || kind==8.0) ink=gPrefs(glass,q,kind==8.0);
+        if(kind==7.0) ink=gDialog(glass,q-b.zw*.5+b.xy);
+        glass=mix(glass,ink,smoothstep(.37,.91,n));
+    }
+    return mix(c,glass,smoothstep(.0,.5,n));
+}
+vec3 gNote(vec3 c,vec2 p,float item,float k) {
+    if(item<.5) return c;
+    float id=mod(item,32.0);
+    float age=floor(item/32.0)*.001;
+    float a=smoothstep(.0,.19,age)*(1.0-smoothstep(2.47,2.75,age));
+    vec4 b=vec4(760.0+(1.0-a)*44.0,473.0-54.0*k,304.0,44.0);
+    if(abs(p.x-b.x)>174.0 || abs(p.y-b.y)>37.0) return c;
+    vec3 pane=gPane(c,p,b,22.0,.86);
+    vec2 q=p-b.xy;
+    vec2 icon=q+vec2(126.0,0.0);
+    bool error=id==2.0 || id==16.0;
+    bool info=id==14.0 || id==11.0;
+    vec3 color=error?vec3(1.0,.42,.24):(info?gBright(G_THEME):vec3(.16,.84,.60));
+    pane=mix(pane,color,aaMask(length(icon)-10.0));
+    pane=mix(pane,LG_WHITE,.90*gToast(q+vec2(102.0,.0),id-1.0));
+    float mark=info||error?max(gSegment(icon,vec2(0.0,-4.8),vec2(0.0,1.0),2.1),
+                              aaMask(length(icon-vec2(.0,4.55))-1.22)):gCheck(icon*1.52);
+    pane=mix(pane,LG_WHITE,sat(mark+gClose((q-vec2(128.0,0.0))*1.36)));
+    float line=aaMask(lgBox(q-vec2(0.0,18.8),vec2(117.0,.75),.75));
+    pane=mix(pane,color,line*aaMask(q.x-117.0+234.0*age/2.75));
+    return mix(c,pane,a);
+}
+
+// Analytic two-front colour wave for MC. At the handoff both fronts cover the entire
+// frame so the accent can change without exposing any of the incoming page early.
+vec3 gWave(float t) {
+    vec2 xy=vec2(uv.x,1.0-uv.y);
+    vec2 extent=lgExtent();
+    float axis=xy.x;
+    float crossAxis=xy.y;
+    vec2 normal=vec2(1.0,0.0);
+    if(DIRECTION==1.0) {
+        axis=xy.y;
+        crossAxis=xy.x;
+        normal=vec2(.0,-1.0);
+    }
+    if(DIRECTION==2.0) {
+        vec2 v=(uv-.5)*extent;
+        axis=length(v)/length(.5*extent);
+        crossAxis=atan(v.y,v.x+.001)*3.0/G_TAU;
+        normal=v/max(1.0,length(v));
+    }
+    float incoming=smoothstep(.06,.48,t);
+    float outgoing=smoothstep(.48,.99,t);
+    float curve=.075*sin(crossAxis*G_TAU+8.0*t)+.035*cos(crossAxis*G_TAU*2.0-5.0*t);
+    float a=axis+curve+0.19-1.38*incoming;
+    float b=axis-curve+0.19-1.38*outgoing;
+    float d=max(a,-b);
+    float bend=exp(-55.0*d*d);
+    float squeeze=smoothstep(.0,.10,t)*(1.0-smoothstep(.1,.24,t));
+    vec2 st=uv+normal*(.048*bend*(t<.48?-1.0:1.0))+(uv-.5)*squeeze*.044;
+    vec3 under=texture2D(TEXTURE_0,st).rgb;
+    if(d>.30) return under;
+    if(bend>.015) under=mix(under,gBlur(st,15.0*bend),bend);
+    vec3 from=gColor(ORIG);
+    vec3 to=gColor(mod(ORIG+1.0,4.0));
+    float w=.51+.27*sin(6.8*axis-9.2*t+curve*7.0)+.21*cos(5.0*crossAxis+t*5.3);
+    vec3 tint=mix(from,to,sat(w))*(.84+.36*w);
+    tint+=.21*vec3(.57,.83,1.0)*exp(-35.0*(d+.14)*(d+.14));
+    tint=mix(tint,LG_WHITE,.52*exp(-655.0*d*d));
+    vec3 c=mix(under,tint,1.0-smoothstep(-.08,.032,d));
+    return c+vec3(.14,.14,.15)*exp(-700.0*(d-.032)*(d-.032));
+}
+void main() {
+    vec4 base=texture2D(TEXTURE_0,uv);
+    vec2 p=lgLocal(lgExtent());
+    vec3 c=base.rgb;
+    if(G_D.w>=0.0) c=gWave(G_D.w);
+    else if(POP>.0) {
+        c=gPopup(c,p,POP,G_T.y);
+        if(POP==6.0) c=gPopup(c,p,8.0,G_T.w);
+    } else if(G_D.x>.0) {
+        c=gNote(c,p,G_D.z,2.0);
+        c=gNote(c,p,G_D.y,1.0);
+        c=gNote(c,p,G_D.x,0.0);
+    }
+    gl_FragColor=vec4(c,base.a);
+}
+

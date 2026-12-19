@@ -1,0 +1,30 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#endif
+#include "fragmentVersionCentroidUV.h"
+#include "uniformMacro.h"
+#include "lg_levels.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+uniform highp vec4 EXTRA_VECTOR4;
+#define LG_PAIRS 32
+#include "lg_area.h"
+
+// This pass and its input are both 1/16 size. A sample in the centre of a
+// 2x2 footprint averages all four texels. Larger rectangles therefore need
+// only one bilinear fetch per four contributing level-4 texels.
+void main() {
+    vec2 total=EXTRA_VECTOR4.xy;
+    vec2 pixel=floor(uv*total);
+    for (int level=5;level<=9;level++) {
+        vec3 box=lgRegion(float(level),total);
+        vec2 q=pixel-vec2(box.x,0.0);
+        if (q.x<box.y) {
+            if (q.y>=box.z) break;
+            gl_FragColor=vec4(lgArea(q,box.yz,total),1.0);
+            return;
+        }
+    }
+    gl_FragColor=vec4(0.0);
+}

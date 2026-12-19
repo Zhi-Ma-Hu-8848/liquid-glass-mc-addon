@@ -1,0 +1,16 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#endif
+#include "fragmentVersionCentroidUV.h"
+#include "uniformMacro.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+uniform highp vec4 EXTRA_VECTOR4;
+#define LG_PAIRS 2
+#include "lg_area.h"
+
+void main() {
+    vec2 target=floor(1.0/abs(vec2(dFdx(uv.x),dFdy(uv.y)))+0.5);
+    gl_FragColor=vec4(lgArea(floor(gl_FragCoord.xy),target,EXTRA_VECTOR4.xy),1.0);
+}

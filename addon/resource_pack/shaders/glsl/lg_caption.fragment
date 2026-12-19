@@ -1,0 +1,439 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_gallery.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_words.h"
+#include "lg_segments.h"
+#include "lg_lettering.h"
+
+vec3 gLogo(vec3 c,vec2 p) {
+    vec2 q=(p-vec2(19.0,31.0))/18.0;
+    if(max(abs(q.x),abs(q.y))>1.68) return c;
+    vec2 v=vec2(q.x,q.y-.26);
+    float d=v.y<-.52?abs(q.x)*.82-v.y*.573-.909:length(v)-.909;
+    vec3 cool=G_ACCENT*(.85+.19*q.y)+vec3(.0,.08,.12);
+    cool=mix(cool,mix(gBright(G_THEME),LG_WHITE,.31),sat(-q.y*.72-q.x*.30+.21));
+    cool+=exp(-22.0*dot(v-vec2(.32,.38),v-vec2(.32,.38)))*vec3(.23,.47,.5);
+    c+=gBright(G_THEME)*.14*exp(-1.65*dot(v,v));
+    c=mix(c,cool,aaMask(d*18.0));
+    c=mix(c,LG_WHITE,.78*stroke(d*18.0+.57,1.25));
+    float arc=stroke((length(v)-.605)*18.0,2.25)*smoothstep(.22,.6,-v.x*.84+v.y*.63);
+    return mix(c,LG_WHITE,arc);
+}
+vec3 gHeader(vec3 c,vec2 p) {
+    if(p.x<211.0) {
+        c=gLogo(c,p);
+        c=mix(c,LG_WHITE,leading(p-vec2(54.0,20.0),W_TITLE));
+        return mix(c,G_ICE,.86*leading(p-vec2(55.0,46.0),W_BRAND));
+    }
+    if(p.x<700.0) return gTabsInk(c,p,BOX_NAV,G_NAV,0.0);
+    float a=word(p-vec2(804.0,30.0),W_CLOCK);
+    a+=gTime(p-vec2(754.0,30.0));
+    a+=gClose(p-BOX_EXIT.xy);
+    return mix(c,LG_WHITE,sat(a));
+}
+vec3 gFooter(vec3 c,vec2 p) {
+    float i=mod(G_T.y,32.0);
+    float dotMask=aaMask(length(p-vec2(6.0,482.0))-3.25);
+    c=mix(c,gBright(G_THEME),sat(dotMask+.26*stroke(length(p-vec2(6.0,482.0))-5.7,1.25)));
+    vec4 intro=G_PAGE==0.0?W_INTRO0:(G_PAGE==1.0?W_INTRO1:(G_PAGE==2.0?W_INTRO2:W_INTRO3));
+    if(G_HOVER==ID_CLOCK) intro=W_HINTCLOCK;
+    if(G_HOVER==ID_EXIT) intro=W_HINTCLOSE;
+    vec2 q=p-vec2(22.0,482.0);
+    float tip=i>0.0?gTip(q,i-1.0):leading(q,intro);
+    c=mix(c,G_ICE,.95*tip);
+    float link=pill(p,BOX_STUDIO);
+    c=mix(c,G_ICE,aaMask(link)*(G_HOVER==ID_STUDIO?.24:.08));
+    c=mix(c,G_CLOUD,.46*stroke(link,1.1));
+    c=mix(c,LG_WHITE,word(p-BOX_STUDIO.xy,W_STUDIO));
+    if(i>0.0) return mix(c,G_CLOUD,gApi(p-vec2(822.0,482.0),i-1.0));
+    vec4 pg=G_PAGE==0.0?W_PAGE0:(G_PAGE==1.0?W_PAGE1:(G_PAGE==2.0?W_PAGE2:W_PAGE3));
+    c=mix(c,G_ICE,word(p-vec2(813.0,482.0),pg));
+    for(int j=0;j<4;j++) {
+        vec2 point=p-vec2(857.0+17.0*float(j),482.0);
+        c=mix(c,LG_WHITE,(G_PAGE==float(j)?1.0:.32)*aaMask(length(point)-(G_PAGE==float(j)?4.0:2.9)));
+    }
+    return c;
+}
+vec3 gHighlight(vec3 c,vec2 p) {
+    float idHint=mod(floor(G_T.y/32.0),128.0);
+    if(idHint<1.0) return c;
+    float seconds=floor(G_T.y/4096.0)/1000.0;
+    vec4 b=BOX_CARD;
+    if(idHint==ID_BADGE) b=BOX_BADGE;
+    if(idHint==ID_HOLD) b=BOX_HOLD;
+    if(idHint==ID_STAR) b=BOX_STAR;
+    if(idHint==ID_GROUP) b=BOX_GROUP;
+    if(idHint==ID_SAVE) b=BOX_SAVE;
+    if(idHint==ID_STYLE) b=BOX_STYLE;
+    if(idHint==ID_RANGE) b=BOX_RANGE;
+    if(idHint==ID_LIVE) b=BOX_LIVE;
+    if(idHint==ID_DIAL) b=BOX_DIAL;
+    if(idHint==ID_SEARCH) b=BOX_SEARCH;
+    if(idHint==ID_INPUT) b=BOX_INPUT;
+    if(idHint==ID_SELECT) b=BOX_SELECT;
+    if(idHint==ID_REEL) b=BOX_REEL;
+    if(idHint==ID_DROPDOWN) b=BOX_DROPDOWN;
+    if(idHint==ID_POPOVER) b=BOX_POPOVER;
+    if(idHint==ID_MENU) b=BOX_MENU;
+    if(idHint==ID_DIALOG) b=BOX_DIALOG;
+    if(idHint==ID_TOAST) b=BOX_TOAST;
+    if(idHint==ID_FOLD0) b=gFold(0.0);
+    if(idHint==ID_SLIDES) b=BOX_SLIDES;
+    if(idHint==ID_SWEEP) b=BOX_SWEEP;
+    if(idHint==ID_NUMBER) b=BOX_NUMBER;
+    float blend=.54+.46*sin(seconds*11.0);
+    float d=gBox(p,b,26.0)-4.0-blend*1.5;
+    return mix(c,mix(LG_WHITE,gBright(G_THEME),.5),sat(seconds*3.0)*(.45+.53*blend)*stroke(d,1.85));
+}
+
+// Badge type flows through a rounded lens. Hovering the clock changes the phase rate.
+vec3 gBadge(vec3 c,vec2 q) {
+    float d=lgBox(q,vec2(32.0,11.0),11.0);
+    if(d>1.0) return c;
+    float edge=smoothstep(-5.5,.0,d);
+    vec2 st=q*(1.0+.14*edge);
+    st.x=mod(st.x+G_T.w*49.0+24.5,49.0)-24.5;
+    float a=word(st,G_RUN?W_BADGE:W_FREEZE);
+    a+=aaMask(length(vec2(24.5-abs(st.x),st.y))-1.77);
+    vec3 face=mix(c,G_ACCENT,.85);
+    face+=.14*vec3(sat(-q.y/11.0))+.10*edge;
+    face=mix(face,LG_WHITE,sat(a));
+    face=mix(face,LG_WHITE,.53*stroke(d+.7,1.05));
+    return mix(c,face,aaMask(d));
+}
+vec3 gDialFace(vec3 c,vec2 q,vec3 ink,float minutes) {
+    float r=length(q);
+    if(r>51.0) return c;
+    float theta=(minutes/1440.0-.5)*G_TAU;
+    vec2 hand=vec2(sin(theta),-cos(theta));
+    vec3 light=hand.y>.0?vec3(.64,.85,1.0):vec3(1.0,.776,.262);
+    c=mix(c,ink,.074*aaMask(r-38.5)+.38*stroke(r-38.5,1.0));
+    float stepAngle=G_TAU/36.0;
+    float n=floor(atan(q.x,-q.y+.00001)/stepAngle+.5);
+    vec2 ray=vec2(sin(n*stepAngle),-cos(n*stepAngle));
+    bool big=mod(n,3.0)==0.0;
+    c=mix(c,ink,(big?.94:.49)*gSegment(q,ray*32.0,ray*(big?27.0:30.0),1.2));
+    vec2 bead=q-hand*38.5;
+    c=mix(c,light,.39*exp(-dot(bead,bead)/55.0));
+    c=mix(c,ink,aaMask(length(bead)-4.9));
+    c=mix(c,light,aaMask(length(bead)-3.45));
+    c=mix(c,light,.36*exp(-dot(q,q)/256.0));
+    float sun=max(aaMask(r-10.0),gSegment(q,ray*14.0,ray*18.0,2.2)*(big?1.0:0.0));
+    float moon=aaMask(max(r-13.0,11.8-length(q-vec2(6.9,-6.0))));
+    moon+=aaMask(length(q-vec2(9.5,-8.5))-1.8);
+    moon+=aaMask(length(q-vec2(13.2,1.1))-1.25);
+    return mix(c,light,hand.y>.0?sat(moon):sun);
+}
+vec3 gCardFace(vec3 c,vec2 p) {
+    float minutes=mod(G_T.z,2048.0);
+    float dim=mod(floor(G_T.z/2048.0),4.0);
+    float last=floor(G_T.z/8192.0)-1.0;
+    vec3 tone=abs(G_TABS.x-1.0)<.49?G_INK:LG_WHITE;
+    vec4 title=G_FAV?W_FAVORITE:(dim==0.0?W_DIM0:(dim==1.0?W_DIM1:(dim==2.0?W_DIM2:W_DIM3)));
+    vec2 q=p-vec2(29.0,163.0);
+    float top=leading(p-vec2(46.0,163.0),title);
+    top+=G_FAV?gHeart(q/0.78,true):gPin(q*.94);
+    c=mix(c,tone,.95*sat(top));
+    c=gBadge(c,p-BOX_BADGE.xy);
+    if(G_DIAL) c=gDialFace(c,p-vec2(216.0,229.0),tone,minutes);
+    float clock=gTimeString(p-vec2(G_DIAL?84.0:140.0,218.0),minutes,G_DIAL?46.0:53.0);
+    c=mix(c,tone,clock);
+    float textMask=0.0;
+    if(last>=0.0) {
+        textMask=leading(p-vec2(19.0,272.0),W_RECORD)+gTimeString(p-vec2(110.0,272.0),last,16.0);
+    } else textMask=leading(p-vec2(19.0,272.0),G_RUN?W_RUNNING:W_STOPPED);
+    return mix(c,tone,.84*sat(textMask));
+}
+float gPlusGroup(vec2 p) {
+    return gMark(p-BOX_MINUS.xy,false)+gMark(p-BOX_PLUS.xy,true)+gRefresh(p-BOX_ZERO.xy);
+}
+vec3 gActionInk(vec3 c,vec2 p,vec4 b,float separation,vec4 label,bool done) {
+    vec2 q=p-b.xy;
+    float a=word(q+vec2(30.0*separation,0.0),label);
+    vec2 end=q-vec2(b.z*.5-24.0,0.0);
+    a+=done?gCheck(end):gArrow(end);
+    return mix(c,LG_WHITE,sat(a));
+}
+vec3 gBasics(vec3 c,vec2 p) {
+    if(p.x<298.0) {
+        if(p.y<333.0) {
+            c=gHeading(c,p,0.0,110.0,280.0,W_CARDTITLE,W_CARDSUB);
+            if(p.y>=134.0) c=gCardFace(c,p);
+        } else {
+            c=gHeading(c,p,0.0,350.0,280.0,W_CONFIRMTITLE,W_CONFIRMSUB);
+            float position=gPair(G_D.z).x;
+            vec2 q=p-vec2(24.0+232.0*position,398.0);
+            float slide=word(p-vec2(G_RECORD?123.0:156.0,398.0),G_RECORD?W_RECORDED:W_HOLD);
+            float gloss=.68+.32*pow(.5+.5*cos(p.x*.046+G_T.w*G_TAU),3.0);
+            c=mix(c,LG_WHITE,slide*(G_RECORD?1.0:gloss*(1.0-sat(position*2.0))));
+            float thumb=G_RECORD?gCheck(q):gChevron(q);
+            c=mix(c,G_HOVER==ID_HOLD && !G_RECORD && position>.012?LG_WHITE:G_INK,thumb);
+        }
+    } else if(p.x<614.0) {
+        if(p.y<208.0) {
+            c=gHeading(c,p,316.0,110.0,280.0,W_BUTTONSTITLE,W_BUTTONSSUB);
+            float a=gHeart(p-vec2(G_FAV?363.0:371.0,158.0),G_FAV);
+            a+=word(p-vec2(411.0,158.0),G_FAV?W_STARRED:W_STAR);
+            vec2 q=p-BOX_SNAP.xy;
+            a+=max(stroke(lgBox(q-vec2(0.0,1.1),vec2(10.0,7.6),2.9),1.9),
+                   max(stroke(length(q-vec2(0.0,1.0))-3.75,1.9),gSegment(q,vec2(-3.3,-8.9),vec2(3.3,-8.9),2.2)));
+            a+=gRefresh(p-BOX_RESTORE.xy);
+            c=mix(c,LG_WHITE,sat(a));
+        } else if(p.y<323.0) {
+            c=gHeading(c,p,316.0,230.0,280.0,W_GROUPTITLE,W_GROUPSUB);
+            c=gDivider(c,p,380.0,278.0);
+            c=gDivider(c,p,472.0,278.0);
+            c=gDivider(c,p,536.0,278.0);
+            float v=clamp(G_D.w,0.0,9999.0);
+            float m=gNumber(p-vec2(426.0,278.0),v,gWidth(v),21.0,true);
+            c=mix(c,LG_WHITE,sat(gPlusGroup(p)+m));
+        } else {
+            c=gHeading(c,p,316.0,350.0,280.0,W_SAVETITLE,W_SAVESUB);
+            c=gActionInk(c,p,BOX_SAVE,gPair(G_D.z).y,G_SAVED?W_SAVED:W_ACCEPT,G_SAVED);
+        }
+    } else {
+        if(p.y<208.0) {
+            c=gHeading(c,p,632.0,110.0,280.0,W_TABSTITLE,W_TABSSUB);
+            c=gTabsInk(c,p,BOX_STYLE,G_TABS,1.0);
+        } else if(p.y<323.0) {
+            c=gHeading(c,p,632.0,230.0,280.0,W_RANGETITLE,W_RANGESUB);
+            float v=clamp(G_RANGE.x*150.0,0.0,150.0);
+            if(abs(v-floor(v+.5))<.035) v=floor(v+.5);
+            float m=gNumber(p-vec2(865.0,278.0),v,gWidth(v),16.0,true);
+            m+=gDigit((p-vec2(890.0,278.0))*2.25,11.0);
+            c=mix(c,LG_WHITE,sat(m));
+        } else {
+            c=gHeading(c,p,632.0,350.0,280.0,W_BOOLTITLE,W_BOOLSUB);
+            float a=word(p-vec2(729.0,398.0),W_LIVE)+word(p-vec2(858.0,398.0),W_DIAL);
+            if(G_DIAL) a+=gCheck(p-gDial().xy);
+            c=mix(c,LG_WHITE,sat(a));
+        }
+    }
+    return c;
+}
+
+
+float gDate(vec2 q,vec4 v) {
+    float a=gNumber(q+vec2(65.0,0.0),v.x,4.0,17.0,false);
+    a+=gNumber(q+vec2(26.0,0.0),v.y,2.0,17.0,false);
+    a+=gNumber(q-vec2(4.0,0.0),v.z,2.0,17.0,false);
+    a+=gDigit((q+vec2(41.0,0.0))*(36.0/17.0),13.0);
+    a+=gDigit((q+vec2(11.0,0.0))*(36.0/17.0),13.0);
+    return sat(a+gTimeString(q-vec2(52.0,0.0),v.w,17.0));
+}
+vec3 gWheel(vec3 c,vec2 p,vec4 v) {
+    if(p.y<134.0 || p.y>349.0) return c;
+    float hh=floor(v.w/60.0);
+    float mm=mod(v.w,60.0);
+    float md=floor(G_D.x/131072.0);
+    vec2 a=(gUnpack(G_D.z)-2048.0)/256.0;
+    vec2 b=(gUnpack(G_D.w)-2048.0)/256.0;
+    float id=p.x<544.5?0.0:(p.x<631.0?1.0:(p.x<717.5?2.0:(p.x<807.5?3.0:4.0)));
+    vec4 unit;
+    float x;
+    float value;
+    float shift;
+    float span;
+    if(id==0.0) {
+        x=AXIS0; value=v.x; shift=(floor(G_D.y/2048.0)-2048.0)/256.0; span=0.0; unit=W_YEAR;
+    } else if(id==1.0) {
+        x=AXIS1; value=v.y; shift=a.x; span=12.0; unit=W_MONTH;
+    } else if(id==2.0) {
+        x=AXIS2; value=v.z; shift=a.y; span=md; unit=W_DAY;
+    } else if(id==3.0) {
+        x=AXIS3; value=hh; shift=b.x; span=24.0; unit=W_HOUR;
+    } else {
+        x=AXIS4; value=mm; shift=b.y; span=60.0; unit=W_MINUTE;
+    }
+    c=mix(c,G_CLOUD,word(p-vec2(x,155.0),unit));
+    if(p.y<167.0 || p.y>338.0) return c;
+    vec2 q=p-vec2(x,251.0);
+    float row=floor(q.y/34.0+shift+.5);
+    float dy=(row-shift)*34.0;
+    float low=id<3.0?1.0:0.0;
+    float n=span==0.0?value+row:mod(value+row-low,span)+low;
+    float fade=1.0-smoothstep(40.0,87.0,abs(q.y));
+    float activeRow=1.0-smoothstep(.0,37.0,abs(dy));
+    float bar=lgBox(p-vec2(674.0,251.0),vec2(221.0,18.5),18.5);
+    c=mix(c,G_ACCENT,.50*aaMask(bar));
+    c=mix(c,LG_WHITE,.23*stroke(bar+.8,1.0));
+    c=mix(c,G_ICE,.21*fade*aaMask(abs(p.x-717.5)-.55));
+    if(span>0.0 || (n>=1970.0 && n<=2099.0)) {
+        float digit=gNumber(q-vec2(0.0,dy),n,id==0.0?4.0:2.0,17.0+4.0*activeRow,false);
+        c=mix(c,LG_WHITE,fade*(.59+.41*activeRow)*digit);
+    }
+    return c;
+}
+vec3 gFields(vec3 c,vec2 p) {
+    float focus=G_T.z;
+    if(p.x<405.0) {
+        if(p.y<208.0) {
+            c=gHeading(c,p,0.0,110.0,370.0,W_SEARCHTITLE,W_SEARCHSUB);
+            float a=gSearch(p-vec2(25.0,158.0));
+            if(gFlag(focus,4.0)<.5) {
+                if(gFlag(focus,1.0)<.5) a+=.72*leading(p-vec2(49.0,158.0),W_SEARCHHINT);
+            } else a+=gClose((p-BOX_SEARCHCLEAR.xy)*1.16);
+            return mix(c,G_ICE,sat(a));
+        }
+        if(p.y<332.0) {
+            c=gHeading(c,p,0.0,230.0,370.0,W_INPUTTITLE,W_INPUTSUB);
+            vec2 q=p-vec2(G_T.w,0.0);
+            float a=0.0;
+            vec2 pen=q-vec2(25.0,278.0);
+            a+=stroke(lgBox(vec2(pen.x-pen.y,pen.x+pen.y)*.707107,vec2(9.4,2.4),.9),1.7);
+            a+=gSegment(pen,vec2(-6.5,8.7),vec2(8.1,8.7),1.55);
+            if(gFlag(focus,8.0)<.5) {
+                if(gFlag(focus,2.0)<.5) a+=.72*leading(q-vec2(49.0,278.0),W_INPUTHINT);
+            } else a+=gClose((q-BOX_INPUTCLEAR.xy)*1.16);
+            a+=gCheck(p-BOX_SUBMIT.xy);
+            if(gFlag(focus,16.0)>.5) {
+                float d=pill(p,vec4(94.0,320.0,188.0,26.0));
+                c=mix(c,vec3(.69,.105,.123),.95*aaMask(d));
+                a+=word((p-vec2(94.0,320.0))/.84,W_INPUTERR);
+            }
+            return mix(c,G_ICE,sat(a));
+        }
+        c=gHeading(c,p,0.0,350.0,370.0,W_SELECTTITLE,W_SELECTSUB);
+        c=gDot(c,p-vec2(28.0,398.0),G_THEME,9.5);
+        float label=leading(p-vec2(48.0,398.0),gThemeWord(G_THEME));
+        label+=gChevron((p-vec2(342.0,398.0)).yx);
+        return mix(c,LG_WHITE,sat(label));
+    }
+    c=gHeading(c,p,436.0,110.0,476.0,W_REELTITLE,W_REELSUB);
+    vec4 v=vec4(mod(G_D.x,256.0)+1970.0,mod(floor(G_D.x/256.0),16.0),
+                mod(floor(G_D.x/4096.0),32.0),mod(G_D.y,32.0)*60.0+mod(floor(G_D.y/32.0),64.0));
+    if(p.y<363.0) return gWheel(c,p,v);
+    float a=word(p-BOX_NOW.xy,W_NOW);
+    a+=word(p-vec2(636.0,398.0),gFlag(focus,32.0)>.5?W_PICKED:W_PICK);
+    a+=gDate(p-vec2(780.0,398.0),v);
+    return mix(c,LG_WHITE,sat(a));
+}
+
+vec3 gAccordion(vec3 c,vec2 p,float i) {
+    vec4 frame=gFold(i);
+    vec2 q=p-vec2(584.0,frame.y-frame.w*.5);
+    if(q.y<0.0 || q.y>frame.w) return c;
+    float expand=sat((frame.w-52.0)/104.0);
+    vec4 title=i==0.0?W_QUESTION0:(i==1.0?W_QUESTION1:W_QUESTION2);
+    vec4 a=i==0.0?W_HELP0A:(i==1.0?W_HELP1A:W_HELP2A);
+    vec4 b=i==0.0?W_HELP0B:(i==1.0?W_HELP1B:W_HELP2B);
+    float textAlpha=leading(q-vec2(20.0,26.0),title);
+    vec2 icon=q-vec2(300.0,26.0);
+    float theta=.785398*expand;
+    vec2 u=vec2(cos(theta),sin(theta));
+    textAlpha+=gMark(vec2(dot(icon,u),dot(icon,vec2(-u.y,u.x))),true);
+    c=mix(c,LG_WHITE,sat(textAlpha));
+    if(expand>.03) {
+        float words=leading(q-vec2(20.0,61.0),a)+leading(q-vec2(20.0,85.0),b);
+        c=mix(c,G_ICE,.95*sat(words)*smoothstep(.3,.93,expand));
+        float f=smoothstep(.62,.98,expand);
+        vec2 left=q-vec2(246.0,126.0);
+        vec2 right=q-vec2(292.0,126.0);
+        float d=min(length(left),length(right))-16.0;
+        c=mix(c,LG_WHITE,f*(.16*aaMask(d)+.37*stroke(d,1.0)));
+        c=mix(c,LG_WHITE,f*sat(gChevron(vec2(-left.y,left.x)*1.2)+gChevron(right.yx*1.2)));
+    }
+    return c;
+}
+vec3 gMenus(vec3 c,vec2 p) {
+    if(p.x<268.0) {
+        c=gHeading(c,p,0.0,110.0,246.0,W_DROPDOWNTITLE,W_DROPDOWNSUB);
+        c=gHeading(c,p,0.0,230.0,246.0,W_POPOVERTITLE,W_POPOVERSUB);
+        c=gHeading(c,p,0.0,350.0,246.0,W_MENUTITLE,W_MENUSUB);
+        float a=leading(p-vec2(22.0,158.0),W_ACTIONS);
+        a+=gChevron((p-vec2(218.0,158.0)).yx);
+        c=gDot(c,p-vec2(28.0,278.0),G_THEME,9.0);
+        a+=leading(p-vec2(50.0,278.0),W_THEME);
+        vec2 dots=p-vec2(218.0,278.0);
+        a+=aaMask(length(vec2(abs(dots.x)-8.0,dots.y))-1.9)+aaMask(length(dots)-1.9);
+        a+=gSliders(p-vec2(28.0,398.0));
+        a+=leading(p-vec2(50.0,398.0),W_SETTINGS);
+        a+=gChevron(vec2(398.0-p.y,p.x-218.0));
+        return mix(c,LG_WHITE,sat(a));
+    }
+    if(p.x<562.0) {
+        c=gHeading(c,p,292.0,110.0,246.0,W_DIALOGTITLE,W_DIALOGSUB);
+        c=gHeading(c,p,292.0,230.0,246.0,W_TOASTTITLE,W_TOASTSUB);
+        c=gHeading(c,p,292.0,350.0,246.0,W_KINDTITLE,W_KINDSUB);
+        float a=gRefresh(p-vec2(378.0,158.0))+word(p-vec2(430.0,158.0),W_RESET);
+        a+=gBell(p-vec2(378.0,278.0))+word(p-vec2(430.0,278.0),W_SEND);
+        c=mix(c,LG_WHITE,sat(a));
+        return gTabsInk(c,p,BOX_KIND,G_TABS,2.0);
+    }
+    c=gHeading(c,p,584.0,110.0,328.0,W_FOLDTITLE,W_FOLDSUB);
+    c=gAccordion(c,p,0.0);
+    c=gAccordion(c,p,1.0);
+    return gAccordion(c,p,2.0);
+}
+vec3 gMotion(vec3 c,vec2 p) {
+    if(p.x<558.0) {
+        c=gHeading(c,p,0.0,110.0,532.0,W_CAROUSELTITLE,W_CAROUSELSUB);
+        if(p.y<356.0) {
+            float i=floor((p.x-266.0)/372.0+G_D.y+.5);
+            float n=mod(i,4.0);
+            float opacity=1.0-smoothstep(.18,.86,abs(G_D.y-i));
+            vec4 name=n==0.0?W_SCENE0:(n==1.0?W_SCENE1:(n==2.0?W_SCENE2:W_SCENE3));
+            vec2 q=p-vec2(266.0+(i-G_D.y)*372.0,310.0);
+            c=mix(c,G_INK,.57*opacity*aaMask(lgBox(q,vec2(50.0,16.0),16.0)));
+            return mix(c,LG_WHITE,opacity*word(q,name));
+        }
+        float a=gChevron((p-BOX_PREV.xy)*vec2(-1.0,1.0))+gChevron(p-BOX_NEXT.xy);
+        vec2 q=p-BOX_PLAY.xy;
+        float play=aaMask(max(abs(q.y)+.61*q.x-6.8,-q.x-5.3));
+        a+=G_PLAY?aaMask(lgBox(vec2(abs(q.x)-3.55,q.y),vec2(1.68,7.0),1.3)):play;
+        c=gDivider(c,p,231.0,398.0);
+        float activePhoto=mod(G_T.w,4.0);
+        float timer=sat(gPair(G_D.w).x);
+        for(int j=0;j<4;j++) {
+            float ix=float(j);
+            vec2 r=p-vec2(245.75+ix*29.5,398.0);
+            bool on=ix==activePhoto;
+            float mask=aaMask(lgBox(r,vec2(on?11.5:3.5,3.5),3.5));
+            c=mix(c,LG_WHITE,.44*mask);
+            if(on) c=mix(c,LG_WHITE,mask*aaMask(r.x+8.0-timer*19.5));
+        }
+        return mix(c,LG_WHITE,sat(a));
+    }
+    if(p.y<278.0) {
+        if(G_T.w<4.0) c=gHeading(c,p,592.0,110.0,320.0,W_COUNTERTITLE,W_COUNTERSUB);
+        float value=clamp(G_D.z,0.0,9999.0);
+        float a=gNumber(p-BOX_NUMBER.xy,value,gWidth(value),61.0,true);
+        a+=word(p-BOX_LESS.xy,W_DECADE)+word(p-BOX_MORE.xy,W_PLUSDECADE);
+        a+=gMark(p-BOX_DEC.xy,false)+gMark(p-BOX_INC.xy,true)+gRefresh(p-BOX_RESET.xy);
+        for(int i=1;i<5;i++) c=gDivider(c,p,592.0+float(i)*64.0,235.0);
+        return mix(c,LG_WHITE,sat(a));
+    }
+    c=gHeading(c,p,592.0,291.0,320.0,W_SWEEPTITLE,W_SWEEPSUB);
+    if(p.y<370.0) return gTabsInk(c,p,BOX_DIRECTION,G_TABS,3.0);
+    return gActionInk(c,p,BOX_SWEEP,gPair(G_D.w).y,W_SWEEP,false);
+}
+void main() {
+    vec2 p=lgLocal(lgExtent());
+    vec4 base=texture2D(TEXTURE_0,uv);
+    vec3 c=base.rgb;
+    if(p.y<91.0) {
+        c=gHeader(c,p);
+        c=mix(c,LG_WHITE,.27*gRule(p,0.0,79.0,912.0));
+    } else if(p.y>=444.0) {
+        c=gFooter(c,p);
+        c=mix(c,LG_WHITE,.27*gRule(p,0.0,454.0,912.0));
+    } else {
+        if(G_PAGE==0.0) c=gBasics(c,p);
+        else if(G_PAGE==1.0) c=gFields(c,p);
+        else if(G_PAGE==2.0) c=gMenus(c,p);
+        else c=gMotion(c,p);
+        c=gHighlight(c,p);
+    }
+    gl_FragColor=vec4(c,base.a);
+}
+

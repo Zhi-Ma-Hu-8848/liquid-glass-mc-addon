@@ -1,0 +1,816 @@
+{
+  "namespace": "liquidglass",
+  "invisible": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "hud": {
+    "type": "screen",
+    "is_showing_menu": false,
+    "is_modal": false,
+    "absorbs_input": false,
+    "should_steal_mouse": false,
+    "render_game_behind": true,
+    "controls": [
+      {
+        "root": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "entry": {
+                "type": "button",
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "size": [
+                  30,
+                  30
+                ],
+                "layer": 20,
+                "tts_name": "液态玻璃  G",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "image",
+                      "texture": "textures/liquidglass/launcher",
+                      "size": [
+                        25,
+                        25
+                      ],
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "image",
+                      "texture": "textures/liquidglass/launcher",
+                      "size": [
+                        27,
+                        27
+                      ],
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "image",
+                      "texture": "textures/liquidglass/launcher",
+                      "size": [
+                        29,
+                        29
+                      ],
+                      "keep_ratio": false
+                    }
+                  }
+                ],
+                "offset": [
+                  -7,
+                  34
+                ]
+              }
+            },
+            {
+              "watch": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "编辑时钟",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ],
+                "visible": false
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "panel": {
+    "type": "screen",
+    "is_showing_menu": true,
+    "is_modal": true,
+    "absorbs_input": true,
+    "should_steal_mouse": true,
+    "render_game_behind": true,
+    "controls": [
+      {
+        "root": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "card": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "世界时钟，拖动选择固定位置",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "tabs": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "清透、磨砂或墨色",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "slider": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "折射强度",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "close": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "关闭",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "reset": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "恢复初始样式",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "coords": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "显示或隐藏坐标",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "pin": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "固定或取消固定时钟",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "gallery": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 20,
+                "tts_name": "进入控件展厅  L",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "gallery_input": {
+                "type": "button",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 18,
+                "tts_name": "控件展厅",
+                "default_control": "normal",
+                "hover_control": "hover",
+                "pressed_control": "down",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "button.menu_select",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "controls": [
+                  {
+                    "normal": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  },
+                  {
+                    "down": {
+                      "type": "panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ]
+                    }
+                  }
+                ],
+                "visible": false
+              }
+            },
+            {
+              "search@common.text_edit_box": {
+                "type": "edit_box",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 36,
+                "visible": false,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "max_length": 30,
+                "$text_box_tts_name": "搜索控件",
+                "$text_box_name": "%liquidglass.search",
+                "$text_edit_box_content_binding_name": "#liquidglass.search_content",
+                "$place_holder_text": "",
+                "$text_box_text_color": [
+                  1,
+                  1,
+                  1
+                ],
+                "$text_background_default": "liquidglass.invisible",
+                "$text_background_hover": "liquidglass.invisible",
+                "$text_edit_box_text_type": "ExtendedASCII",
+                "$text_edit_box_label_anchor_point": "right_middle",
+                "$text_edit_box_label_min_size": [
+                  "100%",
+                  0
+                ],
+                "$text_edit_box_label_size": [
+                  "default",
+                  "default"
+                ],
+                "$text_box_enabled_binding_name": "#text_box_enabled",
+                "$text_edit_box_enabled_binding_type": "none",
+                "$text_clear_button_enabled": false,
+                "$magnifying_glass_enabled": false
+              }
+            },
+            {
+              "input@common.text_edit_box": {
+                "type": "edit_box",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 36,
+                "visible": false,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "max_length": 16,
+                "$text_box_tts_name": "计数器名称",
+                "$text_box_name": "%liquidglass.input",
+                "$text_edit_box_content_binding_name": "#liquidglass.input_content",
+                "$place_holder_text": "",
+                "$text_box_text_color": [
+                  1,
+                  1,
+                  1
+                ],
+                "$text_background_default": "liquidglass.invisible",
+                "$text_background_hover": "liquidglass.invisible",
+                "$text_edit_box_text_type": "ExtendedASCII",
+                "$text_edit_box_label_anchor_point": "right_middle",
+                "$text_edit_box_label_min_size": [
+                  "100%",
+                  0
+                ],
+                "$text_edit_box_label_size": [
+                  "default",
+                  "default"
+                ],
+                "$text_box_enabled_binding_name": "#text_box_enabled",
+                "$text_edit_box_enabled_binding_type": "none",
+                "$text_clear_button_enabled": false,
+                "$magnifying_glass_enabled": false
+              }
+            },
+            {
+              "specimen@common.text_edit_box": {
+                "type": "edit_box",
+                "size": [
+                  1,
+                  1
+                ],
+                "layer": 36,
+                "visible": false,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "max_length": 36,
+                "$text_box_tts_name": "输入演示",
+                "$text_box_name": "%liquidglass.specimen",
+                "$text_edit_box_content_binding_name": "#liquidglass.specimen_content",
+                "$place_holder_text": "",
+                "$text_box_text_color": [
+                  0.09,
+                  0.09,
+                  0.1
+                ],
+                "$text_background_default": "liquidglass.invisible",
+                "$text_background_hover": "liquidglass.invisible",
+                "$text_edit_box_text_type": "ExtendedASCII",
+                "$text_edit_box_label_anchor_point": "right_middle",
+                "$text_edit_box_label_min_size": [
+                  "100%",
+                  0
+                ],
+                "$text_edit_box_label_size": [
+                  "default",
+                  "default"
+                ],
+                "$text_box_enabled_binding_name": "#text_box_enabled",
+                "$text_edit_box_enabled_binding_type": "none",
+                "$text_clear_button_enabled": false,
+                "$magnifying_glass_enabled": false
+              }
+            },
+            {
+              "sample": {
+                "type": "label",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "layer": 32,
+                "size": [
+                  1,
+                  1
+                ],
+                "text": "",
+                "visible": false,
+                "text_alignment": "center",
+                "color": [
+                  0.09,
+                  0.09,
+                  0.1
+                ],
+                "localize": false,
+                "shadow": false
+              }
+            },
+            {
+              "custom": {
+                "type": "label",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "layer": 32,
+                "size": [
+                  1,
+                  1
+                ],
+                "text": "",
+                "visible": false,
+                "text_alignment": "center",
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "localize": false,
+                "shadow": false
+              }
+            },
+            {
+              "error": {
+                "type": "label",
+                "text": "无法启用液态玻璃，请使用网易 OpenGL 客户端。按返回键关闭。",
+                "layer": 50,
+                "visible": false,
+                "shadow": true,
+                "size": [
+                  "86%",
+                  40
+                ],
+                "text_alignment": "center",
+                "color": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

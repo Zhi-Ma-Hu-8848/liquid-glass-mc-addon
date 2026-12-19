@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "header": {
+    "name": "液态玻璃 · 控件展厅与世界时钟",
+    "description": "按 K 逐页预览 21 个控件，L 打开原版展厅，G 打开世界时钟。",
+    "uuid": "bde4c6f2-91dd-419d-ada5-c6267b73bc8c",
+    "version": [1, 3, 0],
+    "min_engine_version": [1, 18, 0]
+  },
+  "modules": [{"type": "data", "uuid": "991cc1d6-d889-42ba-abe4-ea417ef00469", "version": [1, 3, 0]}],
+  "dependencies": [{"uuid": "6ded4981-2b5a-48c3-9f54-4919a7bf25ad", "version": [1, 3, 0]}]
+}

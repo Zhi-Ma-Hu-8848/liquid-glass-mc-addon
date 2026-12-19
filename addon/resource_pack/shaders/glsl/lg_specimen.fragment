@@ -1,0 +1,447 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_studio.h"
+#include "lg_optics.h"
+#include "lg_studio_control.h"
+// Each fragment belongs to the closest optical surface. A shared button
+// group and its droplet are each a single shape, including during a merge.
+const float CLEAR=1.0, TINT=2.0, MILK=3.0, PANEL=4.0, CARD=5.0;
+const float KNOB=6.0, CHECK=7.0, FIELD=8.0, ACTION=9.0, PAPERWHITE=10.0;
+vec4 bounds;
+vec3 tint;
+float mode,corner,handle,nearestSurface;
+vec2 sampleAt;
+vec3 searchDrop;
+
+// Switch, Checkbox and RangeSlider use the kit's control renderer. Their
+// design units belong to the track, independently of the moving lens.
+vec3 controlLens(vec3 base) {
+    bool toggle=SP==5.0;
+    bool checkBox=SP==6.0;
+    bool top=sampleAt.y<0.0;
+    float press=checkBox?(top?SD.z:SD.w):SA;
+    float p=clamp(press,-.12,1.15);
+    float pc=sat(p);
+    float unit=toggle?.76*28.0/60.0:(checkBox?.76*22.0/100.0:.285);
+    float k=toggle?51.0*1.55/120.0:(checkBox?1.18:1.0);
+    float rest=toggle?51.0:(checkBox?120.0:68.0);
+    vec2 centre;
+    vec2 stretch=vec2(1.0);
+    vec2 shift=vec2(0.0);
+    if(toggle) {
+        centre=sSwitch();
+        uHalf=vec2(40.5,25.5)*(1.0+.55*p);
+    } else if(checkBox) {
+        centre=sBox(top);
+        uHalf=vec2(60.0)*(1.0+.18*p);
+    } else {
+        uHalf=mix(vec2(66.0,34.0),vec2(122.5,60.0),p);
+        float inset=uHalf.x*unit*(1.0-.44*pc);
+        centre=vec2(clamp(243.0*SD.x-22.0*unit*pc,inset,243.0-inset)-121.5,10.0);
+        stretch+=abs(SD.z)*vec2(1.0,-.45);
+        shift.x=-60.0*SD.z;
+    }
+    if(any(greaterThan(abs(sampleAt-centre),uHalf*unit*stretch+25.0))) return base;
+    uUnit=unit*SZ*LG_DPR;
+    uDevicePx=max(1.0,LG_DPR*SZ/1.48)/uUnit;
+    uCenter=(LG_ORIGIN+(SC+centre*SZ)*LG_DPR)/uUnit;
+    uSurface=CANVAS;
+    float radius=checkBox?uHalf.y*(top?.6:1.0):uHalf.y-1.0;
+    uFrost=checkBox?0.0:1.0-pc;
+    float clear=1.0-uFrost;
+    uBevel=mix(rest*.42,62.0*k,pc);
+    uRefract=checkBox?37.0*k*mix(.55,1.0,pc):mix(6.0*k,toggle?26.0:37.0*k,pc)*mix(.06,1.0,clear);
+    uMag=0.0;
+    uDisp=.12*clear;
+    uBlurCenter=mix(.35,4.0,uFrost);
+    uBlurEdge=mix(2.2,4.0,uFrost);
+    uBlurShift=log2(max(uUnit/2.27,.001));
+    uRim=.55*mix(.04,1.0,clear);
+    uTopRefl=.3*clear;
+    uInner=.1*clear;
+    uCaustic=.08*clear;
+    uShadow=.12*mix(.55,1.0,pc)*clear;
+    uShadowSoft=34.0*k*mix(.6,1.0,pc);
+    uShadowOffset=22.0*k*mix(.5,1.0,pc);
+    vec2 light=(SPOS-centre)/unit;
+    uLightMix=checkBox?0.0:pc;
+    uLightDir=length(light)>.01?normalize(light):vec2(0.0,-1.0);
+    uLight=vec4(light,2.0*uHalf.x,.30*(checkBox?pc:SD.y));
+    return sControlLayer(base,radius,stretch,shift);
+}
+
+void addGlass(vec4 b,float id,float kind,float roundness,vec3 colour) {
+    float sd=sDist(sampleAt,b,roundness);
+    if(sd>=nearestSurface) return;
+    nearestSurface=sd;
+    bounds=b;
+    handle=id;
+    mode=kind;
+    corner=roundness;
+    tint=colour;
+}
+void button(vec4 b,float id,float kind,vec3 colour) {
+    addGlass(sSize(b,id),id,kind,999.0,colour);
+}
+void chooseSurface() {
+    vec2 q=sampleAt;
+    if(SP==0.0) {
+        vec2 size=vec2(90.6,43.5)*(1.0+.08*sDown(1.0))+.16*43.5*vec2(sHover(1.0),SI==1.0?SD.x:0.0);
+        addGlass(vec4(0.0,0.0,size),1.0,CLEAR,999.0,LG_WHITE);
+    } else if(SP==1.0 || SP==4.0) {
+        vec4 b=sAction();
+        vec3 pay=mix(vec3(.09),vec3(48.0,209.0,88.0)/255.0,SD.y>1.5?smoothstep(.0,.12,SD.w):0.0);
+        addGlass(b,1.0,ACTION,999.0,SP==1.0?vec3(.039,.424,1.0):pay);
+    } else if(SP==2.0) {
+        button(sGroup(1.0),1.0,TINT,TYPE);
+        button(sGroup(2.0),SI==3.0?3.0:2.0,MILK,LG_WHITE);
+        button(sGroup(4.0),4.0,CLEAR,LG_WHITE);
+        if(SO<.002) button(sTrigger(),5.0,TINT,LG_WHITE);
+        else addGlass(sExpansion(),5.0,PANEL,sPanelRadius(),LG_WHITE);
+    } else if(SP==3.0) {
+        vec2 size=66.0*sDiscAxes();
+        addGlass(vec4(sThumb(),size),2.0,MILK,999.0,LG_WHITE);
+    } else if(SP==9.0) {
+        // Each join is the moving body and the next nearest bud. Feeding
+        // both into the optical SDF keeps the highlights off the inner seam.
+        vec4 a=sExpansion(),b=a;
+        float da=sDist(q,a,16.3),db=1e4,ia=-1.0,ib=-1.0;
+        searchDrop=vec3(0.0);
+        for(int i=0;i<4;i++) {
+            float k=float(i);
+            if(sBud(k)<=.001) continue;
+            vec4 u=sPearl(k);
+            float d=sPill(q,u);
+            if(d<da) {
+                b=a;db=da;ib=ia;
+                a=u;da=d;ia=k;
+            } else if(d<db) {
+                b=u;db=d;ib=k;
+            }
+        }
+        if(da<36.0 && db-da<10.0 && abs(a.y-b.y)<.02) {
+            if(ib<ia) {
+                vec4 swap=a;a=b;b=swap;
+                float ix=ia;ia=ib;ib=ix;
+            }
+            float t=sBud(ib);
+            float glue=8.48*smoothstep(.0,.15,t)*(1.0-smoothstep(.8,1.0,t));
+            if(SHAS || mod(floor(SD.y/16.0),8.0)>.5) glue*=.4;
+            searchDrop=vec3(b.x-a.x,b.z*.5,glue);
+        }
+        addGlass(a,ia<.0?1.0:38.0+ia,FIELD,16.3,LG_WHITE);
+    } else if(SP==8.0 || SP==13.0 || SP==14.0 || SP==17.0) {
+        bool morph=SP==14.0 || SP==17.0;
+        bool anchor=SO<(morph?.004:.002) && mod(SB,2.0)<.5;
+        if(SP==8.0 || anchor) {
+            vec4 b=sTrigger();
+            if(SP!=8.0) b.zw+=vec2(3.7*sHover(1.0)+4.0*sDown(1.0));
+            addGlass(b,1.0,MILK,999.0,LG_WHITE);
+        }
+        if(SP==8.0?SO>=.002:!anchor) {
+            vec4 b=sExpansion();
+            if(SP!=8.0) b.zw+=vec2(3.7*sHover(1.0)+4.0*sDown(1.0))*(1.0-sat(SO));
+            addGlass(b,9.0,PANEL,sPanelRadius(),LG_WHITE);
+        }
+        if(SP==13.0 && SS>.004) {
+            addGlass(sSubmenu(),17.0,PANEL,16.0,LG_WHITE);
+        }
+    } else if(SP==16.0 && SO>.002) {
+        addGlass(sExpansion(),1.0,PANEL,24.0*SD.y,LG_WHITE);
+    } else if(SP==16.0 || SP==18.0) {
+        button(sTrigger(),1.0,MILK,LG_WHITE);
+    } else if(SP==10.0) {
+        addGlass(vec4(-43.5+SD.x,0.0,217.0,32.6),1.0,FIELD,17.0,LG_WHITE);
+        vec2 size=vec2(81.7,32.6)*(1.0+.08*sDown(2.0))+.16*32.6*vec2(sHover(2.0),SI==2.0?SS:0.0);
+        addGlass(vec4(111.3,0.0,size),2.0,TINT,999.0,vec3(0.0,.478,1.0));
+    } else if(SP==11.0) {
+        button(sQuick(0.0),2.0,TINT,vec3(1.0,.41,.01));
+        button(sQuick(1.0),3.0,MILK,LG_WHITE);
+        button(sQuick(2.0),4.0,TINT,vec3(.585,.033,.985));
+    } else if(SP==12.0) {
+        float p=clamp(SA,-.12,1.15);
+        vec2 size=vec2(SD.y,30.4)*(1.0+vec2(.12,.35)*p)*max(.02,SD.z);
+        addGlass(vec4(SD.x,50.0,size),1.0,KNOB,999.0,LG_WHITE);
+    } else if(SP==15.0) {
+        for(int i=0;i<5;i++) {
+            float k=float(i);
+            vec4 fold=sFold(k);
+            fold.zw+=vec2(3.0,2.0)*sHover(k+1.0)*(1.0-sFoldOpen(k));
+            addGlass(fold,1.0+k,PAPERWHITE,19.0,LG_WHITE);
+        }
+        if(SO>.01) {
+            for(int i=0;i<3;i++) {
+                vec4 key=sFoldKey(float(i));
+                key.zw*=max(.01,SO);
+                button(key,6.0+float(i),MILK,LG_WHITE);
+            }
+        }
+    } else if(SP==19.0) {
+        addGlass(sCards(q.x< -27.0),0.0,CARD,19.0,LG_WHITE);
+    } else if(SP==20.0) {
+        addGlass(vec4(104.0,-51.0,48.6,16.7),1.0,CLEAR,999.0,LG_WHITE);
+    }
+}
+void materialise() {
+    float pc=(mode==KNOB || mode==ACTION || SP==3.0)?sat(SA):sat(sDown(handle));
+    float unit=min(bounds.w,55.0)/120.0;
+    if(SP==20.0) unit=16.7/80.0;
+    if(SP==9.0) unit=32.6/120.0;
+    if(mode==KNOB) unit=.38*max(.02,SD.z);
+    if(SP==3.0) unit=66.0/80.0;
+    bool droplet=mode==ACTION;
+    float sep=droplet?clamp(1.0-SD.x,0.0,1.04):0.0;
+    float pull=droplet?sActionPull(bounds):0.0;
+    vec2 halfGlass=.5*vec2(bounds.z-pull,bounds.w);
+    lgInit(SC+bounds.xy*SZ,halfGlass*SZ,unit*SZ,corner*SZ,pc);
+    uSurface=CANVAS;
+    uColor=tint;
+    uFrost=mode==CLEAR?0.0:.58;
+    uBorderWidth=.72/unit;
+    uBorderAlpha=.11;
+    uShadow=.052;
+    uShadowSoft=7.5/unit;
+    uShadowOffset=4.2/unit;
+    float strength=1.0;
+    float reflection=36.0*SZ;
+    if(mode==TINT || droplet) {
+        uTextured=0.0;
+        uFrost=0.0;
+        if(mode==TINT && SP==2.0 && handle==5.0) strength=.38;
+        uBorderAlpha=.17;
+        reflection=0.0;
+    }
+    if(sep>.001) {
+        uBodyX=-.5*pull/unit;
+        float dx=(bounds.z-bounds.w)*.5;
+        float neck=bounds.w*.34*smoothstep(0.0,.15,sep)*(1.0-smoothstep(.8,1.0,sep));
+        uDrop=vec3(dx,halfGlass.y,neck)/unit;
+    }
+    if(mode==KNOB) {
+        uFrost=1.0-pc;
+        uBevel=mix(33.6,55.8,pc);
+        uRefract=mix(6.0,37.0,pc)*.9*mix(.06,1.0,pc);
+        uMag=.12*pc;
+        uDisp=.12*pc;
+        uBlurCenter=mix(4.0,.35,pc);
+        uBlurEdge=mix(4.0,2.2,pc);
+        uShadow=.12*mix(.55,1.0,pc)*pc;
+        uShadowSoft=30.6*mix(.6,1.0,pc);
+        uShadowOffset=19.8*mix(.5,1.0,pc);
+        uBorderAlpha=.0;
+        strength=pc;
+        reflection=30.4*SZ;
+    }
+    if(mode==MILK && SP!=3.0) uFrost=.625;
+    if(SP==3.0) {
+        uFrost=1.0-pc;
+        uColor=mix(LG_WHITE,vec3(.09),sat(sUnit(EXTRA_VECTOR2.z).x));
+        uMag=.12*pc;
+        uBevel=mix(33.6,55.8,pc);
+        uBlurCenter=mix(4.0,.35,pc);
+        uBlurEdge=mix(4.0,2.2,pc);
+        uDisp=.12*pc;
+        uShadowSoft=30.6*mix(.6,1.0,pc);
+        uShadowOffset=19.8*mix(.5,1.0,pc);
+        uShadow=.12*mix(.55,1.0,pc);
+        uBorderAlpha=.0;
+        uRefract=mix(6.0,37.0,pc)*.9*mix(.06,1.0,pc);
+        strength=1.0;
+        vec2 finish=sUnit(SD.z);
+        float light=smoothstep(.0,.48,finish.x)*(1.0-smoothstep(.13,.425,finish.y));
+        uGlow=vec4(0.0,0.0,93.0,3.07*light);
+        reflection=73.0*SZ;
+    }
+    if(mode==CARD || mode==PAPERWHITE) {
+        uFrost=mode==CARD?.85:.565;
+        uRefract=0.0;
+        uRadial=.065*uSize/uUnit;
+        uFrostBlur=(mode==CARD?2.1:1.35)/unit;
+        uFrostMix=1.0;
+        uBendCurve=12.0;
+        uEdgeBand=.245;
+        uSaturation=1.5;
+        uDisp=0.0;
+        uBevel=min(uBevel,1.2*uCorners.x);
+        uBand=50.4*uEdgeBand;
+        uBorderAlpha=0.0;
+        uShadow=mode==CARD?.087:.018;
+        uShadowSoft=(mode==CARD?18.0:3.0)/unit;
+        uShadowOffset=(mode==CARD?12.0:1.0)/unit;
+        strength=0.0;
+    }
+    if(mode==FIELD || mode==PANEL) {
+        uFrost=mode==FIELD?.67:.766;
+        uFrostBlur=2.25/unit;
+        uShadow=.094;
+        uShadowOffset=13.0/unit;
+        uShadowSoft=14.0/unit;
+        uBorderAlpha=.45;
+        uRefract=22.0;
+        strength=.21;
+        if(mode==FIELD && (SEDIT || SH==1.0)) {
+            uBorder=LG_WHITE;
+            uBorderAlpha=.81;
+            uBorderWidth=1.1/unit;
+        }
+        if(SP==9.0) {
+            uDrop=searchDrop/unit;
+            uOutline=vec4(0.0,0.0,0.0,.13);
+            uOutlineWidth=.58/unit;
+            uBorder=LG_WHITE;
+            uBorderWidth=1.64/unit;
+            uBorderAlpha=.93;
+            uSaturation=2.0;
+            uFrost=.731;
+            uShadowOffset=14.8/unit;
+            uShadowSoft=15.6/unit;
+            uShadow=.114;
+        }
+        if(mode==PANEL) {
+            // The trigger's luminous edge settles into the same low-relief
+            // radial glass as the author's other overlaid surfaces.
+            float card=SP==8.0 || SP==16.0?1.0:smoothstep(.24,.88,SO);
+            if(SP==14.0 || SP==17.0) card=smoothstep(.24,.94,sUnit(SD.y).y);
+            uFrost=mix(.94,.60,card);
+            if(SP==8.0) uFrost+=.25*sat(sUnit(SD.x).x);
+            uRadial=.065*uSize/uUnit;
+            uSaturation=1.5;
+            uBendCurve=12.0;
+            uFrostBlur=6.97/unit;
+            uFrostMix=.89;
+            uDisp=0.0;
+            uBorder=vec3(0.0);
+            uBorderAlpha=.08*card;
+            uBorderWidth=.204/unit;
+            uShadow=0.0;
+            strength=.20*(1.0-card);
+            if(SP==16.0) uFrost=.895;
+            if(SP==2.0 || SP==13.0 || SP==14.0 || SP==17.0) {
+                float compact=1.0-smoothstep(.0,.21,SO);
+                uFrost=mix(uFrost,SP==2.0?.89:.65,compact);
+                uShadow=.07*compact;
+                uShadowOffset=4.2/unit;
+                uShadowSoft=7.5/unit;
+                strength=mix(strength,1.0,compact);
+            }
+        }
+    }
+    if(SP==20.0) {
+        uBevel=33.6;
+        uShadow=.1;
+        uShadowSoft=27.0;
+        uShadowOffset=10.8;
+        uBorderAlpha=.0;
+        uRefract=19.8;
+        uMag=.1;
+        uBlurCenter=.0;
+        uBlurEdge=2.2;
+        reflection=16.7*SZ;
+    }
+    if(SP==18.0) {
+        uGlow=vec4(0.0,0.0,100.0/unit,3.55*SS);
+    } else if(SP==0.0 || droplet) {
+        bool play=SP==0.0;
+        float energy=play?SD.w:sActionGlow();
+        if(play && SI!=1.0) energy=0.0;
+        float extent=play?SO:smoothstep(.18,.75,SD.w);
+        vec2 pt=(SPOS-bounds.xy)/unit;
+        if(droplet) {
+            pt=SD.y>1.5?vec2(0.0):vec2(.41*bounds.z,0.0)/unit;
+            if(SD.y==0.0 && SI!=1.0) energy=0.0;
+        }
+        if(length(pt)>1.0) uLightDir=normalize(pt);
+        uLightMix=pc;
+        uGlow=vec4(pt,bounds.w*(1.65+extent*3.0)/unit,3.55*energy);
+        uLight=vec4(pt,min(bounds.z,125.0)/unit,.24*(play?SD.z:(SD.y==0.0?pc:.0)));
+        uShadow=.12*mix(.55,1.0,pc);
+        uShadowSoft=34.0*mix(.6,1.0,pc);
+        uShadowOffset=22.0*mix(.5,1.0,pc);
+    } else if(SP==10.0 && handle==2.0) {
+        uGlow=vec4(0.0,0.0,100.0/unit,3.55*SO);
+    } else if(mode==KNOB) {
+        vec2 pt=(SPOS-bounds.xy)/unit;
+        if(length(pt)>1.0) uLightDir=normalize(pt);
+        uLightMix=pc;
+        uLight=vec4(pt,69.0,.21*SO);
+    } else if(SI==handle && pc>.001 && SP!=3.0 && SP!=9.0) {
+        vec2 pt=(SPOS-bounds.xy)/unit;
+        if(length(pt)>1.0) uLightDir=normalize(pt);
+        uLightMix=pc;
+        uGlow=vec4(pt,min(bounds.z,114.0)/unit,pc*1.75);
+        uLight=vec4(pt,min(bounds.z,125.0)/unit,pc*.15);
+    }
+    lgLighting(strength,reflection);
+}
+void main() {
+#if __VERSION__ >= 300
+    uSize=vec2(textureSize(TEXTURE_3,0));
+#else
+    uSize=floor(1.0/max(abs(vec2(dFdx(uv.x),dFdy(uv.y))),vec2(.00001))+.5);
+#endif
+    vec2 p=lgLocal(uSize);
+    vec3 base=texture2D(TEXTURE_3,uv).rgb;
+    sampleAt=(p-SC)/SZ;
+    if(abs(sampleAt.x)>251.5 || sampleAt.y< -130.4-sFoldMargin() || sampleAt.y>sBottom()) {
+        gl_FragColor=vec4(base,1.0);
+        return;
+    }
+    if(SP>=5.0 && SP<=7.0) {
+        gl_FragColor=vec4(controlLens(base),1.0);
+        return;
+    }
+    bounds=vec4(0.0);
+    tint=LG_WHITE;
+    nearestSurface=SP==16.0?70.0:(SP==9.0?63.0:47.0);
+    mode=0.0;
+    handle=0.0;
+    corner=0.0;
+    chooseSurface();
+    if(mode<.5) {
+        gl_FragColor=vec4(base,1.0);
+        return;
+    }
+    materialise();
+    lgPaint();
+    vec3 glass=outColor.rgb+base*(1.0-outColor.a);
+    if(mode==PANEL) {
+        float high=sDist(sampleAt-vec2(0.0,13.6),bounds,length(vec2(corner,16.32)));
+        float low=sDist(sampleAt-vec2(0.0,2.04),bounds,length(vec2(corner,3.4)));
+        float shade=.105*(1.0-smoothstep(-32.64,32.64,high))+.045*(1.0-smoothstep(-6.8,6.8,low));
+        float opacity=SP==13.0 && handle==17.0?1.0:smoothstep(.02,.66,SO);
+        if(SP==16.0) {
+            float deep=sDist(sampleAt-vec2(0.0,19.04),bounds,length(vec2(corner,23.8)));
+            shade+=.16*(1.0-smoothstep(-47.6,47.6,deep));
+            opacity=1.0;
+        }
+        if(SP==14.0 || SP==17.0) opacity=smoothstep(.08,.89,sUnit(SD.y).y);
+        glass*=1.0-shade*opacity*sMask(-nearestSurface);
+    }
+    if(SP==16.0 && mode==PANEL) {
+        vec3 behind=base*(1.0-.16*sat(SO)*sMask(nearestSurface));
+        glass=mix(behind,glass,sat(SO));
+    }
+    if(SP==13.0 && handle==17.0) glass=mix(base,glass,sat(SS));
+    if(SP==8.0 && SO>.002 && sUnit(SD.x).x>.001) {
+        // Wide-anchor branch of glass-popup.tsx and engine.ts blobSoft.
+        // Only the middle stays connected as the two outer edges part.
+        vec4 panel=sExpansion();
+        float a=sPill(sampleAt,sTrigger()),b=sDist(sampleAt,panel,sPanelRadius());
+        float tension=sUnit(SD.x).x;
+        float k=34.0*tension*smoothstep(.0,61.2,panel.y+.5*panel.w-25.8);
+        float n=sampleAt.x/(174.0*mix(.2,.6,sat(tension)));
+        float join=melt(a,b,max(.034,k*exp(.2-sqrt(n*n+.04))));
+        float bridge=smoothstep(.0,.6,min(a,b)-join);
+        float alpha=bridge*sMask(join)*smoothstep(-9.0,-.6,min(a,b));
+        glass=mix(glass,vec3(.984),alpha);
+    }
+    gl_FragColor=vec4(glass,1.0);
+}

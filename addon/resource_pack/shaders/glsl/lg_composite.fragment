@@ -1,0 +1,185 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_optics.h"
+
+// Three pairs of 12-bit values and one full-precision droplet position.
+vec2 lgPair(float n) {return vec2(mod(n,4096.0),floor(n/4096.0));}
+#define LG_FLAGS max(EXTRA_VECTOR1.w,0.0)
+#define LG_ID mod(LG_FLAGS,8.0)
+#define LG_SHINE (mod(floor(LG_FLAGS/8.0),256.0)/255.0)
+#define LG_SPREAD (mod(floor(LG_FLAGS/2048.0),256.0)/255.0)
+#define LG_CLOSING (floor(LG_FLAGS/524288.0)/31.0)
+#define LG_GROW ((lgPair(EXTRA_VECTOR3.x)-1024.0)/2048.0)
+#define LG_PRESS ((mod(EXTRA_VECTOR3.y,4096.0)-1024.0)/2048.0)
+#define LG_GLOW (floor(EXTRA_VECTOR3.y/4096.0)*(3.55/1024.0))
+#define LG_TOUCH (lgPair(EXTRA_VECTOR3.z)/8.0-32.0)
+#define LG_SEPARATION EXTRA_VECTOR3.w
+
+void lgPointer(vec2 c,float pc,float glow,float radius) {
+    vec2 pos=(LG_TOUCH-c)*uCssPx;
+    uLightMix=pc;
+    if (length(pos)>0.5*uCssPx) uLightDir=normalize(pos);
+    uGlow=vec4(pos,radius*uCssPx,glow);
+    float pageL=dot(uSurface,vec3(0.2126,0.7152,0.0722));
+    float white=mix(0.16,0.30,smoothstep(0.25,0.6,pageL));
+    uLight=vec4(pos,clamp(1.8*max(uHalf.x,uHalf.y),36.0*uCssPx,180.0*uCssPx),white*LG_SHINE);
+}
+
+// GlassCard: the radial map is 6.5% of this viewport, independent of the card size.
+// The other two positions use the kit's standard light and dark prescriptions.
+void lgCard() {
+    float light=lgFrostTab();
+    float dark=lgDarkTab();
+    float standard=light+dark;
+    float unit=LG_H/120.0;
+    lgInit(LG_CARD,LG_CARD,unit,28.0,0.0);
+    uColor=mix(mix(vec3(0.035,0.07,0.12),vec3(40.0/255.0),dark),LG_WHITE,light);
+    uFrost=0.32+0.53*light+0.30*dark;
+    // No edge refraction when the radial map is dialled all the way down.
+    uRefract=0.0;
+    uRadial=0.065*uSize/uUnit*(1.5*LG_VALUE);
+    uFrostBlur=mix(1.15,3.0,standard)/unit;
+    uFrostMix=mix(0.62,1.0,standard);
+    uBendCurve=12.0;
+    uEdgeBand=0.35*0.7;
+    uSaturation=1.5;
+    uDisp=0.0;
+    uBevel=min(uBevel,1.2*uCorners.x);
+    uBand=50.4*uEdgeBand;
+    uBorderAlpha=mix(0.53,0.45,dark)*(1.0-light);
+    uBorderWidth=(0.95+0.10*dark)/unit;
+    uOutline=vec4(0.0,0.0,0.0,0.17*dark);
+    uOutlineWidth=0.10*dark/unit;
+    uShadow=0.0;
+    if (LG_ID==5.0) lgPointer(LG_CARD,0.0,0.0,1.0);
+    lgLighting(mix(0.95,0.0001,standard),LG_H);
+}
+
+// GlassLayer's 48 px button, including the single droplet of GlassActionButton.
+void lgButton(vec2 c, float width, float id) {
+    float unit=48.0/120.0;
+    bool engaged=LG_ID==id;
+    vec2 grow=engaged ? 48.0*0.08*LG_GROW : vec2(0.0);
+    float press=engaged ? clamp(LG_PRESS,-0.12,1.15) : 0.0;
+    float pc=sat(press);
+    float k=1.0+min(0.08,12.0/width)*press;
+    float t=id==4.0 ? clamp(LG_SEPARATION,0.0,1.06) : 0.0;
+    float pull=48.0*1.25*t;
+    vec2 size=vec2(width-pull,48.0)*0.5*k+grow;
+    lgInit(c,size,unit,999.0,pc);
+    if (id==4.0) {
+        uColor=vec3(0.056,0.407,0.968);
+        uSurface=vec3(0.34,0.76,1.0);
+        uTextured=0.0;
+        uBorderAlpha=0.21;
+        uBodyX=-0.5*pull*k/unit;
+        if (t>0.001) {
+            float dropX=(width-48.0)*0.5*k+mix(grow.x-grow.y,grow.x*0.5,smoothstep(0.0,0.15,t));
+            float bridge=48.0*0.34*smoothstep(0.0,0.15,t)*(1.0-smoothstep(0.8,1.0,t));
+            float dip=length(vec2(size.y,pull*k*0.5))-size.y;
+            bridge=mix(bridge,min(bridge,4.0*dip),LG_CLOSING);
+            uDrop=vec3(dropX,size.y,bridge)/unit;
+        }
+    }
+    if (engaged) {
+        float reach=width<72.0 ? 0.7 : 1.65;
+        float spread=width<72.0 ? 0.7 : 3.0;
+        lgPointer(c,pc,LG_GLOW,48.0*(reach+spread*LG_SPREAD));
+    }
+    lgLighting(1.0,id==4.0 ? 0.0 : 48.0);
+}
+
+// GlassLens and the pressedLens mapping in controls/glass/physics.ts.
+void lgTravelling(bool slider) {
+    float p=clamp(slider ? LG_SLIDE : LG_LENS,-0.12,1.15);
+    float pc=sat(p);
+    float unit=slider ? 8.0/32.0 : 40.0/80.0;
+    float optics=slider ? 1.0 : 0.9;
+    vec2 halfSize;
+    vec2 c;
+    if (slider) {
+        halfSize=mix(vec2(132.0,68.0),vec2(245.0,120.0),p)*0.5*unit;
+        float inset=halfSize.x*(1.0-0.44*pc);
+        float x=clamp(LG_VALUE*LG_TRACK_LENGTH-22.0*unit*pc,inset,LG_TRACK_LENGTH-inset);
+        float stretch=LG_ID==7.0 ? LG_GROW.x*0.08 : 0.0;
+        halfSize*=vec2(1.0+abs(stretch),1.0-0.45*abs(stretch));
+        c=vec2(LG_TRACK_X+x-stretch*60.0*unit,256.0);
+    } else {
+        halfSize=vec2(0.5*LG_TAB_W*(1.0+0.12*p),20.0*(1.0+0.35*p));
+        c=vec2(lgTabX(LG_TAB),196.0);
+    }
+    lgInit(c,halfSize,unit,999.0,pc);
+    uBorderAlpha=0.0;
+    uColor=slider ? LG_WHITE : vec3(0.966,0.979,1.0);
+    uFrost=1.0-pc;
+    uBevel=mix((slider?68.0:80.0)*0.42,62.0*optics,pc);
+    uRefract=mix(6.0,37.0,pc)*optics*mix(0.06,1.0,pc);
+    uMag=slider ? 0.0 : 0.12*pc;
+    uDisp=0.12*pc;
+    uBlurCenter=mix(0.35,4.0,uFrost);
+    uBlurEdge=mix(2.2,4.0,uFrost);
+    uShadow*=pc;
+    uShadowSoft*=optics;
+    uShadowOffset*=optics;
+    if ((slider && LG_ID==7.0) || (!slider && LG_ID==6.0)) lgPointer(c,pc,0.0,1.0);
+    lgLighting(pc,slider ? 0.0 : 40.0);
+    if (slider) uRim=mix(0.04,1.0,pc)*0.55;
+}
+
+void main() {
+    // Slot 0 and EXTRA_VECTOR4 here refer to the 1/16 atlas, while slot 3
+    // contains the full-size backdrop. Do not lay out the controls in mip space.
+#if __VERSION__ >= 300
+    uSize=vec2(textureSize(TEXTURE_3,0));
+#else
+    uSize=floor(1.0/max(abs(vec2(dFdx(uv.x),dFdy(uv.y))),vec2(0.00001))+0.5);
+#endif
+    vec2 p=lgLocal(uSize);
+    vec4 base=texture2D(TEXTURE_3,uv);
+    if (p.x < -52.0 || p.x>404.0 || p.y < -50.0 || p.y>(LG_PINNED?222.0:428.0)) {
+        gl_FragColor=base;
+        return;
+    }
+    float border=lgBox(p-LG_CARD,LG_CARD,28.0);
+    float d1=lgBox(p-LG_CARD-vec2(0.0,16.5),LG_CARD,28.0);
+    float d2=lgBox(p-LG_CARD-vec2(0.0,26.4),LG_CARD,28.0);
+    float shadow=0.08*(1.0-smoothstep(-36.0,36.0,d1))+0.08*(1.0-smoothstep(-55.9,55.9,d2));
+    base.rgb*=1.0-shadow*sat(border+0.5);
+    if (border<2.0) lgCard();
+    else if (LG_PINNED || p.y<160.0 || p.y>420.0 || p.x< -18.0 || p.x>370.0) {
+        gl_FragColor=base;
+        return;
+    }
+    else if (p.y<(LG_ID==1.0?229.0:228.0)) {
+        if (p.x>(LG_ID==1.0?293.0:298.0)) lgButton(LG_CLOSE,48.0,1.0);
+        else lgTravelling(false);
+    } else if (p.y<282.0) {
+        lgTravelling(true);
+    } else if (p.y>351.0) {
+        lgInit(vec2(176.0,377.0),vec2(88.0,21.0),0.35,21.0,0.0);
+        uFrost=0.54;
+        if (LG_ID==0.0 && LG_GLOW>0.01) lgPointer(vec2(176.0,377.0),LG_PRESS,LG_GLOW,90.0);
+        lgLighting(1.0,42.0);
+    } else {
+        // The larger action can grow by six CSS px per side, in addition to
+        // the hover ripple. Move the boundary with the two facing edges.
+        float swell=3.84*LG_GROW.x;
+        float icon=max(0.0,swell+1.92*LG_PRESS);
+        float action=max(0.0,swell+6.0*LG_PRESS);
+        float first=54.0+0.5*icon*(LG_ID==2.0?1.0:(LG_ID==3.0?-1.0:0.0));
+        float second=114.0+0.5*(LG_ID==3.0?icon:(LG_ID==4.0?-action:0.0));
+        if (p.x<first) lgButton(LG_RESET,48.0,2.0);
+        else if (p.x<second) lgButton(LG_COORDS,48.0,3.0);
+        else lgButton(LG_PIN,232.0,4.0);
+    }
+    lgPaint();
+    gl_FragColor=vec4(outColor.rgb+base.rgb*(1.0-outColor.a),base.a);
+}

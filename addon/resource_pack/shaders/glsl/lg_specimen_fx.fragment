@@ -1,0 +1,276 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_studio.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_studio_type.h"
+#include "lg_studio_wave.h"
+
+// Center profile of glass-wave-model and glass-wave-renderer. The two
+// states share a single, fully opaque specimen buffer. Samples stay inside it.
+float sBell(float x) {return exp(-x*x);}
+vec3 sWaveTap(vec2 p) {
+    vec2 at=LG_ORIGIN+(SC+clamp(p,vec2(-250.5,-129.5),vec2(250.5,129.5))*SZ)*LG_DPR;
+    return texture2D(TEXTURE_0,vec2(at.x/lgExtent().x,1.0-at.y/lgExtent().y)).rgb;
+}
+vec3 sWaveBlur(vec2 p,float amount) {
+    vec3 sum=sWaveTap(p);
+    if(amount<.08) return sum;
+    vec2 u=vec2(amount*.92,0.0);
+    vec2 v=u.yx;
+    sum*=.2;
+    sum+=.105*(sWaveTap(p+u)+sWaveTap(p-u)+sWaveTap(p+v)+sWaveTap(p-v));
+    u*=1.14;
+    v*=1.14;
+    sum+=.095*(sWaveTap(p+u+v)+sWaveTap(p+u-v)+sWaveTap(p-u+v)+sWaveTap(p-u-v));
+    return sum;
+}
+// The 89 seed headings sort into four interleaved runs. Only adjacent
+// headings can land on the current pixel, including their lateral sway.
+float sSeedId(float index) {
+    float k=mod(index,89.0);
+    float g=min(3.0,floor(k/22.0));
+    float j=k-g*22.0;
+    if(j>=19.0) return 40.0+4.0*(j-19.0)-g;
+    return 4.0*floor(j*.5)+(mod(j,2.0)<.5?53.0:4.0)-g;
+}
+float sSeeds(vec2 v,float r,float angle,float since,float radius,float edge) {
+    if(since<=0.0 || since>3.93 || r<edge-1.0) return 0.0;
+    float lo=edge+((radius-edge)*.35+9.42*since)*.64;
+    float hi=edge+((radius-edge)*1.07+40.82*since)*.64;
+    if(r<lo-2.0 || r>hi+3.5) return 0.0;
+    float nearest=floor(fract(angle/PI2)*89.0)+1.0;
+    float a=0.0;
+    for(int j=-4;j<=5;j++) {
+        float i=sSeedId(nearest+float(j));
+        float pace=.35+.72*sqrt(fract(i*.8191725134));
+        float drift=9.42+31.4*fract(i*.6710436067);
+        float d=edge+((radius-edge)*pace+drift*since)*.64;
+        if(abs(d-r)>3.8) continue;
+        float phase=fract(i*.6180339887)*PI2;
+        float heading=fract(i*.7548776662)*PI2;
+        float sway=1.884+6.908*fract(i*.4142135624);
+        float rate=2.5+3.5*fract(i*.7320508076);
+        float sidestep=sway*sin(rate*since+phase)*min(1.0,since*4.0);
+        vec2 axis=vec2(cos(heading),sin(heading));
+        float dx=length(v-axis*d-vec2(-axis.y,axis.x)*sidestep);
+        if(dx>2.0) continue;
+        float small=fract(i*.5497004779);
+        float size=.583*(.55+.45*small*small);
+        float life=3.93*(.4+.6*fract(i*.6457513111));
+        float glint=.3+.7*fract(i*.6055512755);
+        glint*=.85+.15*sin((since+.25)*(8.0+12.0*fract(i*.2360679775))+phase);
+        float cov=sat((size-dx)*min(SZ*LG_DPR,1.49)+.5);
+        a=max(a,cov*glint*(1.0-smoothstep(.55*life,life,since)));
+    }
+    return a;
+}
+vec3 sPalette(float u,bool green) {
+    float x=fract(u)*7.0;
+    float i=floor(x);
+    return mix(sHue(i,green),sHue(mod(i+1.0,7.0),green),smoothstep(.0,1.0,fract(x)));
+}
+float sRimThickness(float along,float t) {
+    float a=.08;
+    for(int i=0;i<7;i++) {
+        vec3 seed=sRimSeed(float(i));
+        float center=(float(i)+.35*seed.x)/7.0+t*(44.0*seed.y-22.0)*2.2*.628/1532.0;
+        float size=(.2+.25*seed.z)/7.0;
+        float breath=.43*sin(t*(1.1+1.2*seed.x)*1.6+float(i)*2.4);
+        a+=(.2+2.6*seed.y)*(1.0+breath)*sBell((fract(along-center+.5)-.5)/size);
+    }
+    return max(.04,a/1.0498);
+}
+vec3 wave(vec3 c,vec2 q) {
+    if(SD.z<=0.0 || abs(q.x)>251.0 || abs(q.y)>130.0) return c;
+    bool green=SP==4.0;
+    float time=SD.x;
+    float since=time-.25;
+    float x=sat(since/3.43);
+    vec2 origin=vec2(0.0,green?0.0:-16.7);
+    vec2 v=q-origin;
+    float r=max(.001,length(v));
+    float angle=atan(v.y,v.x+.00001);
+    float source=green?16.3:18.2;
+    float reach=length(vec2(252.0,131.0)-origin);
+    float radius=mix(source,reach+108.77,SD.y);
+    float bend=.62*sin(2.0*angle+time*1.1)+.38*sin(3.0*angle-time*1.5+1.7);
+    float d=r-radius+8.29*smoothstep(.0,.3,SD.y)*bend;
+    float settling=1.0-smoothstep(.2,.55,x);
+    float energy=smoothstep(.0,.05,x)*settling;
+    // Leave the control and its changing text in place under the wave.
+    float guard=lgBox(v,green?vec2(37.5,21.0):vec2(58.0,23.0),source);
+    if(guard<.0) return c;
+    float held=smoothstep(0.0,7.0,guard);
+    float pull=smoothstep(.0,.25,time)*(1.0-smoothstep(0.0,.22,since));
+    float shift=energy*12.81*sBell(d/(d>0.0?48.04:84.78));
+    float gravity=pull*9.04*exp(-r/565.0);
+    // Only the opaque preview is available to this pass. Cap the inward
+    // sample so that the edge of the stationary button cannot repeat.
+    float travel=max((gravity-shift)*held,-.7*guard);
+    vec2 readAt=q+v/r*travel;
+    float blur=energy*2.374*sBell(d/(d>0.0?33.91:45.22))*held;
+    vec3 body=sWaveBlur(readAt,blur);
+    float lobes=.5+.5*sin(2.0*angle+time*1.4)*cos(angle-time*.7+1.2);
+    float lead=sat(1.0-d/48.98);
+    float layer=d>0.0?lead*lead*lead*(lead*(lead*6.0-15.0)+10.0):
+                pow(sat(1.0+d/(113.04*mix(.6,1.3,lobes))),2.3);
+    float glow=smoothstep(.0,.07,x)*settling;
+    vec2 insetAt=vec2(251.0,130.0)-abs(q);
+    float inset=min(insetAt.x,insetAt.y);
+    float band=layer*glow*.36*(.6+.4*exp(-inset/87.92))*held;
+    float rim=.36*smoothstep(.0,.1,x)*(1.0-smoothstep(.9,1.0,time/4.18));
+    float halo=0.0,hair=0.0,shine=.5;
+    if(rim>.0 && inset<56.1) {
+        float edge=insetAt.x<insetAt.y?(q.x>=.0?383.0+q.y:1149.0-q.y):(q.y<.0?q.x:766.0-q.x);
+        float along=edge/1532.0;
+        float thickness=8.792*sRimThickness(along,time);
+        float reached=1.0-smoothstep(-34.29,24.49,d);
+        vec2 clear=mix(vec2(source-129.24),vec2(reach+137.53),sUnit(EXTRA_VECTOR2.z));
+        vec2 keep=smoothstep(vec2(-129.24),vec2(129.24),vec2(d+radius)-clear);
+        shine=.5+.5*sin(time*3.4-along*PI2*2.0);
+        halo=sBell(inset/thickness)*reached*keep.x*rim*(.82+.18*shine);
+        hair=(1.0-smoothstep(.48,.95,inset))*reached*keep.y*rim*.54;
+    }
+    float alpha=1.0-(1.0-band)*(1.0-halo);
+    if(alpha+hair>.0005) {
+        float flow=.62+angle/PI2+time*.13+d*.002389;
+        vec3 lab=sPalette(flow,green);
+        lab=mix(lab,sHue(3.0,green),.5*sBell((d-18.84)/31.4));
+        lab=mix(lab,sHue(2.0,green),.5*sBell((d+52.75)/45.22));
+        lab.yz*=1.22;
+        vec3 edgeLab=sPalette(atan(q.y/262.0,q.x/504.0+.000001)/PI2+time*.27+inset*.00191,green);
+        edgeLab.yz*=1.1;
+        lab=mix(lab,edgeLab,halo/(halo+band+.0001));
+        body=mix(body,sLabToRgb(lab),alpha);
+        if(hair>.0) body=mix(body,mix(sLabToRgb(edgeLab),vec3(.05),.95*(.5+.5*shine)),hair);
+    }
+    return mix(body,vec3(.05),sSeeds(v,r,angle,since,radius,source));
+}
+// glass-gather.ts: the tabletop contracts toward the next notice, then
+// a crest and a softer trough move out through the surrounding grid.
+vec3 sGather(vec3 c,vec2 q) {
+    float t=SD.w-.048;
+    if(t<=.0 || t>=1.46) return c;
+    // Source CSS units at 68% scale. Gather's spatial scale is span / 600.
+    vec2 v=q-vec2(119.0,-96.6);
+    float r=max(.001,length(v));
+    float pull=sat(t/.36);
+    float since=max(.0,t-.36);
+    float hold=smoothstep(.0,1.0,pull)*pull*pow(sat(1.0-since/.22),2.0);
+    float k=sat(since/1.1);
+    float reach=420.0*1.15*.68;
+    float front=(1.0-.92*pow(1.0-k,2.4))*reach;
+    float ring=pow(1.0-k,1.2)*smoothstep(.0,.14,since)*smoothstep(.0,.12,since);
+    float taper=1.0-smoothstep(.6*reach,reach,r);
+    float u=(r-front)/(.5*reach/sqrt(28.0));
+    float crest=sBell(u),trough=sBell((u+2.6)/1.4);
+    float falloff=exp(-r/(.45*420.0*.68));
+    float shift=.16*hold*r*falloff-(22.0*crest-8.0*trough)*ring*.476;
+    float blur=40.0*.476*hold*falloff*falloff*smoothstep(32.64,95.47,r);
+    blur+=14.0*.476*ring*sBell((u*.5+.2)/.9);
+    float shown=smoothstep(.136,.816,(abs(shift)+blur)*taper);
+    if(shown<.001) return c;
+    vec2 at=q+v/r*shift*taper;
+    vec3 colour=sWaveTap(at);
+    blur*=taper;
+    if(blur>.27) {
+        for(int i=1;i<16;i++) {
+            float fi=float(i),a=fi*2.39996;
+            colour+=sWaveTap(at+vec2(cos(a),sin(a))*sqrt(fi/16.0)*blur);
+        }
+        colour*=.0625;
+    }
+    float split=.952*crest*ring*taper;
+    if(split>.204) {
+        colour.r=sWaveTap(at+v/r*split).r;
+        colour.b=sWaveTap(at-v/r*split).b;
+    }
+    return mix(c,colour,shown);
+}
+float sNoticeBlur(vec2 p,vec4 run,float blur) {
+    if(blur<.08) return sLeft(p,run);
+    vec2 u=vec2(blur,.0);
+    return .24*sLeft(p,run)+.19*(sLeft(p+u,run)+sLeft(p-u,run)+sLeft(p+u.yx,run)+sLeft(p-u.yx,run));
+}
+vec3 sNewsHeader(vec3 c,vec2 q) {
+    float a=smoothstep(.5,.99,SO);
+    if(a<.001 || q.y> -79.0) return c;
+    vec2 p=q-vec2(0.0,-105.0-7.0*(1.0-a));
+    c=mix(c,TYPE,a*sLeft(p-vec2(6.0,0.0),S_ALERTS));
+    bool less=p.x<210.5;
+    vec2 u=p-vec2(less?176.0:225.0,0.0);
+    float swell=sSwell(less?42.0:43.0);
+    u/=swell*(.89+.11*a);
+    float d=lgBox(u,vec2(less?31.0:11.0,11.0),11.0);
+    float shadow=lgBox(u-vec2(.0,3.65),vec2(less?31.0:11.0,11.0),11.0);
+    c*=1.0-.075*a*sBell(max(.0,shadow)/3.95);
+    float lip=sBell((d+3.35)/1.83);
+    c=mix(c,LG_WHITE,a*sMask(d)*(.99-.38*lip));
+    float ink=less?sWord(u,S_LESS):sClose(u*1.31);
+    return mix(c,TYPE,a*ink);
+}
+vec3 sNews(vec3 c,vec2 q,float index,float code) {
+    if(code<.0) return c;
+    float id=mod(code,4.0);
+    float age=mod(floor(code*.25),8192.0)/1000.0;
+    float depth=floor(code/32768.0)/200.0;
+    float enter=age-.275;
+    if(enter<0.0) return c;
+    float grow=1.0-exp(-9.6*enter)*(cos(12.8*enter)+.75*sin(12.8*enter));
+    float exitT=smoothstep(5.0,5.15,age);
+    float visible=(1.0-pow(1.0-sat(enter/.2),1.58))*(1.0-exitT);
+    float scale=(.8+.20*grow)*(1.0-.05*depth*(1.0-SO))*(1.0+.03*exitT);
+    vec2 center=vec2(119.0,-96.6+36.7*SO+depth*mix(8.0,54.5,SO));
+    vec2 p=(q-center)/scale;
+    float d=lgBox(p,vec2(122.35,23.8),14.5);
+    if(d>35.0) return c;
+    float blur=6.8*exitT;
+    vec2 bend=p*exp(-abs(d)*.29)*.09;
+    vec3 through=sWaveTap(q-bend);
+    vec3 body=mix(through,vec3(.966,.966,.978),.86);
+    float shadow=lgBox(p-vec2(0.0,7.0),vec2(122.35,23.8),14.5);
+    float light=.052*mix(1.0,.47,(1.0-SO)*sat(depth));
+    vec3 ink=c*(1.0-light*sBell(max(.0,shadow)/15.0));
+    float mask=1.0-smoothstep(-.45-blur,.45+blur,d);
+    ink=mix(ink,body,mask);
+    float opacity=mod(floor(EXTRA_VECTOR2.z/exp2(index*8.0)),256.0)/255.0;
+    if(opacity>.002) {
+        float title=sNoticeBlur((p-vec2(-111.5,-6.5))*1.086,stNews(id),blur);
+        float detail=sNoticeBlur((p-vec2(-111.5,7.1))*1.023,stNote(id),blur);
+        ink=mix(ink,TYPE,title*opacity);
+        ink=mix(ink,GREY,detail*opacity*.89);
+        vec2 a=p-vec2(92.6,0.0);
+        float pill=sMask(lgBox(a,vec2(20.3,10.9),10.9));
+        ink=mix(ink,TYPE,.094*opacity*pill);
+        float label=sWord(a*1.118,stReply(id));
+        ink=mix(ink,TYPE,opacity*label);
+        if(SH==23.0+index && age<5.0) {
+            vec2 tip=p-vec2(-118.5,-20.8);
+            ink=mix(ink,LG_WHITE,opacity*sMask(length(tip)-7.45));
+            ink=mix(ink,TYPE,opacity*sClose(tip*1.32));
+        }
+    }
+    return mix(c,ink,visible);
+}
+void main() {
+    vec3 c=texture2D(TEXTURE_0,uv).rgb;
+    vec2 q=(lgLocal(lgExtent())-SC)/SZ;
+    if(SP==1.0 || SP==4.0) c=wave(c,q);
+    if(SP==18.0 && abs(q.x)<251.0 && abs(q.y)<130.0) {
+        c=sGather(c,q);
+        c=sNews(c,q,2.0,SD.z);
+        c=sNews(c,q,1.0,SD.y);
+        c=sNews(c,q,0.0,SD.x);
+        c=sNewsHeader(c,q);
+    }
+    gl_FragColor=vec4(c,1.0);
+}

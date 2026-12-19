@@ -1,0 +1,38 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_studio.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_studio_type.h"
+
+#include "lg_studio_symbols.h"
+#include "lg_studio_examples.h"
+#include "lg_studio_popups.h"
+
+void main() {
+    vec3 c=texture2D(TEXTURE_0,uv).rgb;
+    vec2 q=(lgLocal(lgExtent())-SC)/SZ;
+    if(abs(q.x)<251.5 && q.y> -130.4-sFoldMargin() && q.y<sBottom()) {
+        if(SP==0.0) {
+            vec2 p=q/(SI==1.0?SD.y:1.0);
+            c=mix(c,TYPE,sat(sWord(p-vec2(10.5,0.0),S_PLAY)+sPlay(p+vec2(15.5,0.0))));
+        } else if(SP==1.0 || SP==4.0) c=sActionInk(c,q);
+        else if(SP==3.0) c=sAlarm(c,q);
+        else if(SP>=5.0 && SP<=7.0) c=sSelection(c,q);
+        else if(SP==10.0) c=sInput(c,q);
+        else if(SP==11.0) c=sDrum(c,q);
+        else if(SP==12.0) c=sSegments(c,q);
+        else if(SP==19.0) c=sWeather(c,q);
+        else if(SP==20.0) c=sBadge(c,q);
+        else c=sPopup(c,q);
+    }
+    gl_FragColor=vec4(c,1.0);
+}

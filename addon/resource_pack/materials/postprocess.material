@@ -1,0 +1,411 @@
+{
+  "lg_mip": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_mip.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_wide": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_wide.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_under": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_under.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_composite": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_composite.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 3,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 4,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 5,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 6,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 7,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_ink": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_ink.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_tracks": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_tracks.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_widgets": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_widgets.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 3,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 4,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 5,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 6,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 7,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_caption": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_caption.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_overlay": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_overlay.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_paper": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_paper.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_specimen": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_specimen.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 3,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 4,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 5,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 6,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 7,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_specimen_ink": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_specimen_ink.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  },
+  "lg_specimen_fx": {
+    "vertexShader": "shaders/uv_fullscreen.vertex",
+    "fragmentShader": "shaders/glsl/lg_specimen_fx.fragment",
+    "vertexFields": [
+      {
+        "field": "Position"
+      },
+      {
+        "field": "UV0"
+      }
+    ],
+    "samplerStates": [
+      {
+        "samplerIndex": 0,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      },
+      {
+        "samplerIndex": 2,
+        "textureFilter": "Bilinear",
+        "textureWrap": "Clamp"
+      }
+    ],
+    "states": [
+      "DisableDepthTest"
+    ],
+    "msaaSupport": "Both"
+  }
+}

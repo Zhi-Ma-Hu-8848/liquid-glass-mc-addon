@@ -1,0 +1,220 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_studio.h"
+// This pass deliberately has no scene or depth sampler. Even the margins
+// and the corners of the sheet are generated at full opacity.
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_studio_type.h"
+
+vec3 sBall(vec3 c,vec2 q) {
+    float d=length(q)-17.6;
+    float fade=1.0-smoothstep(19.0,30.0,length(q));
+    c*=1.0-.14*fade*exp(-.0019*dot(q-vec2(1.0,5.0),q-vec2(1.0,5.0)));
+    c*=1.0-.12*fade*exp(-.11*abs(length(q-vec2(.5,5.0))-17.0));
+    float light=exp(-.0022*dot(q+vec2(3.4,8.0),q+vec2(3.4,8.0)));
+    vec3 pearl=mix(vec3(.62,.59,.55),LG_WHITE,light);
+    pearl+=.09*exp(-.24*abs(d+3.0));
+    c=mix(c,pearl,aaMask(d));
+    return mix(c,LG_WHITE,stroke(d+.45,1.1));
+}
+vec3 sMast(vec3 c,vec2 p) {
+    c=mix(c,PAPER,aaMask(p.y-62.0));
+    c=mix(c,HAIR,stroke(p.y-62.0,.9));
+    if(p.y<0.0 || p.y>61.0) return c;
+    if(p.x<56.0) c=sBall(c,p-vec2(18.5,30.0));
+    c=mix(c,INK,sLead(p-vec2(45.0,22.0),S_BRAND));
+    c=mix(c,STONE,sLead(p-vec2(45.0,42.0),S_STUDIO));
+    c=mix(c,mix(STONE,INK,.34),sTrail(p-vec2(642.0,31.0),S_MOVE));
+    vec2 m=p-vec2(727.0,31.0);
+    float d=lgBox(m,vec2(61.0,18.0)+sHover(34.0)-sDown(34.0),18.0);
+    c*=1.0-.09*exp(-.15*abs(d-4.0))*smoothstep(-4.0,15.0,m.y);
+    c=mix(c,INK+.12*sHover(34.0),aaMask(d));
+    c=mix(c,IVORY,sLabel(m+vec2(7.0,0.0),S_GALLERY));
+    vec2 tip=m-vec2(40.0,0.0);
+    c=mix(c,IVORY,sArrow(mat2(.707,.707,-.707,.707)*tip,1.0));
+    vec2 q=p-vec2(822.0,31.0);
+    float close=length(q)-17.5-sHover(35.0);
+    c=mix(c,mix(PAPER,IVORY,sHover(35.0)),aaMask(close));
+    c=mix(c,HAIR,stroke(close,1.0));
+    return mix(c,INK,stroke(lgLine(abs(q),vec2(0.0),vec2(4.8)),1.5));
+}
+vec3 sChips(vec3 c,vec2 p) {
+    for(int j=0;j<6;j++) {
+        float i=float(j);
+        vec4 b=sFilter(i);
+        vec2 m=p-vec2(b.x,94.0);
+        if(abs(m.x)>b.y*.5+2.0) continue;
+        float e=sHover(i+26.0);
+        bool on=SF==i;
+        float d=lgBox(m,vec2(b.y*.5,17.0)+e-sDown(26.0+i),17.0);
+        c=mix(c,on?INK:mix(PAPER,IVORY,e),aaMask(d));
+        c=mix(c,on?INK:mix(HAIR,STONE,e*.6),stroke(d,.9));
+        c=mix(c,on?IVORY:mix(INK,STONE,.32),sLabel(m+vec2(9.1,0.0),stFilter(i)));
+        c=mix(c,on?vec3(.70):mix(STONE,PAPER,.25),sLabel(m-vec2(b.y*.5-20.0,0.0),stNum(i)));
+        break;
+    }
+    return mix(c,STONE,sTrail(p-vec2(840.0,94.0),stPage(SP)));
+}
+vec3 sChapter(vec3 c,vec2 p) {
+    float group=SP<5.0?0.0:(SP<12.0?1.0:(SP<16.0?2.0:(SP<19.0?3.0:4.0)));
+    vec4 title=stCategory(group);
+    c=mix(c,INK,sLead(p-vec2(-2.0,89.0),title));
+    c=mix(c,STONE,sLead(p-vec2(7.0+title.z*.5,91.0),stNum(group+1.0)));
+    c=mix(c,mix(STONE,PAPER,.18),sTrail(p-vec2(840.0,91.0),stCaption(group)));
+    float line=stroke(p.y-108.0,.96)*step(abs(p.x-420.0),420.0);
+    return mix(c,HAIR,line);
+}
+vec3 sInfo(vec3 c,vec2 p) {
+    c=mix(c,INK,sLead(p-vec2(21.0,590.0),stTitle(SP)));
+    vec4 name=stApi(SP);
+    vec2 q=p-vec2(810.0-name.z*.25,590.0);
+    float d=lgBox(q,vec2(name.z*.25+9.0,12.0),6.0);
+    c=mix(c,PAPER,aaMask(d));
+    c=mix(c,HAIR,stroke(d,.9));
+    c=mix(c,STONE,sLabel(q,name));
+    c=mix(c,mix(STONE,INK,.12),sLead(p-vec2(21.0,620.0),stDesc(SP)));
+    float line=stroke(p.y-642.0,.9)*step(2.2,mod(p.x,5.0))*step(abs(p.x-420.0),398.0);
+    c=mix(c,HAIR,line);
+    c=mix(c,vec3(1.0,.34,.16),aaMask(length(p-vec2(25.0,662.0))-3.2));
+    c=mix(c,mix(INK,STONE,.35),sLead(p-vec2(35.0,662.0),stFile(SP)));
+    c=mix(c,STONE,sTrail(p-vec2(819.0,662.0),stHint(SP)));
+    return c;
+}
+vec3 sPageArrows(vec3 c,vec2 p) {
+    bool left=p.x<420.0;
+    vec2 q=p-vec2(left?-46.0:886.0,344.0);
+    float hover=sHover(left?32.0:33.0);
+    float d=length(q)-21.5-hover*1.8+sDown(left?32.0:33.0);
+    c=mix(c,mix(IVORY,INK,hover),aaMask(d));
+    c=mix(c,mix(HAIR,INK,hover),stroke(d,1.0));
+    return mix(c,mix(INK,IVORY,hover),sArrow(q*(left?-.67:.67),1.04));
+}
+// The small grid is the 13 by 7 CSS grid in the Press demo. Each cell only
+// draws its upper and left borders. Falloff is evaluated at the cell centre.
+float sGrid(vec2 q) {
+    if(SP==1.0 || SP==3.0 || SP==5.0 || SP==6.0 || SP==7.0 || SP==11.0 || SP==12.0 || SP>=19.0) return 0.0;
+    vec2 cells=SP==15.0?vec2(15.0,13.0):(SP==13.0?vec2(13.0,9.0):vec2(13.0,7.0));
+    vec2 shift=vec2(SP==10.0?-45.0:0.0,SP==8.0?9.0:0.0);
+    vec2 grid=(q-shift)/27.2+.5;
+    vec2 side=abs(fract(grid+.5)-.5)*27.2;
+    float fade=sat((1.0-length(floor(grid)/(.5*cells)))/.45);
+    return sStroke(min(side.x,side.y),.62)*fade;
+}
+vec3 sMoving(vec3 c,vec2 q) {
+    bool top=q.y<0.0;
+    float period=top?40.0:48.0;
+    float x=q.x+219.4+mod(ST,period)/period*(top?1.0:-1.0)*12.0*73.36;
+    float j=mod(floor((x+36.68)/73.36)+(top?0.0:3.0),6.0);
+    vec3 color=j<.5?vec3(.04,.52,1.0):(j<1.5?vec3(1.0,.42,.24):
+               (j<2.5?vec3(.19,.82,.345):(j<3.5?vec3(1.0,.216,.373):
+               (j<4.5?vec3(1.0,.84,.04):vec3(.75,.35,.95)))));
+    vec2 z=vec2(mod(x+36.68,73.36)-36.68,abs(q.y)-20.4);
+    float mask=sMask(lgBox(z,vec2(32.65,16.35),16.35))*(1.0-smoothstep(201.5,252.0,abs(q.x)));
+    return mix(c,color,mask);
+}
+vec3 sRails(vec3 c,vec2 q) {
+    if(SP==3.0) {
+        float travel=sat(SD.x);
+        float cut=146.0*sat(SD.y);
+        float bulge=73.0*.043*max(SO,0.0)*(1.0+.8*SS);
+        float dx=(q.x-sThumb().x)/44.55;
+        float end=sPill(q,vec4(135.0+.5*cut,41.0,219.0-cut,73.0))-bulge*exp(-dx*dx);
+        c=mix(c,vec3(.871,.871,.879),sMask(end)*(1.0-sat(sUnit(EXTRA_VECTOR2.z).x)));
+        float gleam=exp(-.0011*pow(abs(q.x-73.0-mod(ST*83.0+55.0,221.0)),2.0));
+        float fade=(1.0-.7*travel)*(1.0-smoothstep(0.0,.3333,SD.y));
+        c=mix(c,mix(vec3(.62),TYPE,gleam),sWord(q-vec2(171.0+9.1*travel,41.0),S_SLIDE)*fade);
+        c=mix(c,TYPE,smoothstep(.5,1.0,SD.y)*sWord(q-vec2(121.0,41.0),S_STOPPED));
+        c=mix(c,ORANGE,sMask(sPill(q,vec4(135.0,-41.0,vec2(219.0,73.0)*(1.0-.03*sDown(1.0))))));
+    } else if(SP==5.0) {
+        vec2 size=vec2(137.0,60.0)*(.76*28.0/60.0);
+        float d=sPill(q,vec4(-46.9,0.0,size));
+        c=mix(c,mix(CANVAS*.835,BLUE,sat(SD.x)),sMask(d));
+    } else if(SP==6.0) {
+        bool upper=q.y<0.0;
+        float k=sat(upper?SD.x:SD.y);
+        vec2 u=q-sBox(upper);
+        float side=22.0*.76;
+        float d=lgBox(u,vec2(.5*side),side*(upper?.30:.5));
+        c=mix(c,mix(CANVAS*.945,BLUE,k),sMask(d));
+        float check=sTrace(u,vec2(-.27,.02)*side,vec2(-.08,.20)*side,
+                           vec2(.29,-.20)*side,.13*side,k);
+        c=mix(c,LG_WHITE,check);
+    } else if(SP==7.0) {
+        vec2 z=q-vec2(0.0,10.0);
+        float d=lgBox(z,vec2(121.5,4.56),4.56);
+        float reach=243.0*sat(SD.x);
+        float end=lgBox(z+vec2(121.5-reach*.5,0.0),vec2(reach*.5,4.56),min(reach*.5,4.56));
+        c=mix(c,CANVAS*.835,sMask(d));
+        c=mix(c,BLUE,sMask(max(d,end))*step(.01,reach));
+    } else if(SP==11.0) {
+        c=mix(c,vec3(.882,.88,.89),sMask(lgBox(q+vec2(0.0,30.0),vec2(91.0,12.5),7.0)));
+    } else if(SP==12.0) {
+        float d=sPill(q,vec4(0.0,50.0,217.0,36.5));
+        c=mix(c,vec3(.882,.88,.89),sMask(d));
+        for(int i=0;i<4;i++) {
+            bool emphasis=float(i)==SD.w || (SH==1.0 && abs(SPOS.x-sTab(float(i)))<sTabWidth(float(i))*.5);
+            c=mix(c,emphasis?TYPE:vec3(.43),sWord(q-vec2(sTab(float(i)),50.0),stTab(float(i))));
+        }
+    } else if(SP==16.0 && (SO>.002 || SD.z>.002)) {
+        float shape=sPill(q,sTrigger());
+        c*=1.0-.08*exp(-.15*abs(shape-2.0));
+        c=mix(c,LG_WHITE,.78*sMask(shape));
+        c=mix(c,TYPE,sRename(q+vec2(SD.x>.5?68.0:36.0,0.0)));
+        if(SD.x<.5) c=mix(c,TYPE,sWord(q-vec2(9.0,0.0),S_LAUNCH));
+        c=mix(c,vec3(.0),.30*sat(SD.z));
+    } else if(SP==19.0) c=sMoving(c,q);
+    else if(SP==20.0) {
+        float d=lgBox(q,vec2(121.5,51.5),20.0);
+        c=mix(c,vec3(.81,.81,.82),sStroke(d,.68));
+        // The type is part of the sampled backdrop, so its edges bend,
+        // blur and magnify through the tinted lens along with the dot.
+        vec2 cap=q-vec2(104.,-51.);
+        float clip=sMask(lgBox(cap,vec2(24.3,8.35),8.35));
+        if(clip>.0) {
+            float span=28.55;
+            vec2 p=vec2(mod(cap.x+24.9+span*SD.x,span)-.5*span,cap.y-.35);
+            float word=sWord(p*1.078,S_NEW);
+            float dotMask=sMask(max(.5*span-abs(p.x)-1.52,abs(p.y)-1.52));
+            vec3 tint=mix(CANVAS,vec3(1.0,.345,.092),.82);
+            c=mix(c,mix(tint,LG_WHITE,sat(word+dotMask)),clip);
+        }
+    }
+    return c;
+}
+void main() {
+    vec2 p=(vec2(uv.x,1.0-uv.y)*lgExtent()-LG_ORIGIN)/LG_DPR;
+    vec2 q=(p-SC)/SZ;
+    vec2 cell=abs(mod(p-vec2(9.0,7.0),28.0)-14.0);
+    float grid=stroke(min(cell.x,cell.y),.95)*(.019+.028*(1.0-smoothstep(75.0,730.0,p.y+SHEADER)));
+    vec3 c=PAPER*(1.0-grid);
+    float margin=sFoldMargin()*SZ;
+    float d=lgBox(p-vec2(420.0,403.5-.5*margin),vec2(420.0,278.0+.5*margin),24.0);
+    vec2 head=p+vec2(0.0,SHEADER);
+    if(head.y<64.0) c=sMast(c,head);
+    else if(head.y<121.0) c=sChips(c,head);
+    else if(p.y<121.0-margin) c=sChapter(c,p);
+    else if(d<1.0) {
+        vec3 fill;
+        if(p.y<562.3+margin) {
+            fill=sRails(CANVAS*(1.0-sGrid(q)*.103),q);
+        } else fill=sInfo(IVORY,p);
+        fill=mix(fill,HAIR,stroke(p.y-562.3-margin,1.0));
+        // Downward sheets can use the caption strip. Fade it under the
+        // overlay without translating the trigger, the grid or the pointer.
+        if(sLongMenu() && p.y>560.0) {
+            float reveal=SP==8.0?smoothstep(.22,.75,SO):smoothstep(.0,.30,SO);
+            fill=mix(fill,CANVAS,reveal);
+        }
+        c=mix(c,fill,aaMask(d));
+        c=mix(c,HAIR,stroke(d,.95));
+    } else if(abs(p.y-344.0)<34.0) c=sPageArrows(c,p);
+    gl_FragColor=vec4(c,1.0);
+}

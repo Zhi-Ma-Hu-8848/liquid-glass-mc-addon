@@ -1,0 +1,42 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#endif
+#include "lg_shared.h"
+LAYOUT_BINDING(0) uniform highp sampler2D TEXTURE_0;
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2;
+#include "lg_type.h"
+
+// Tracks and unselected labels are painted under the lens before the mip chain.
+// This is the equivalent of drawing paintOptions() into uBack in GlassLens.
+void main() {
+    vec2 p=lgLocal(lgExtent());
+    vec4 base=texture2D(TEXTURE_0,uv);
+    if (LG_PINNED || p.y<161.0 || p.y>294.0 || p.x< -12.0 || p.x>364.0) {
+        gl_FragColor=base;
+        return;
+    }
+    float tabs=lgBox(p-vec2(146.0,196.0),vec2(146.0,24.0),24.0);
+    float slider=lgBox(p-vec2(176.0,256.0),vec2(176.0,24.0),24.0);
+    float d=min(tabs,slider);
+    vec3 col=base.rgb;
+    float halo=exp(-max(0.0,d)*0.26);
+    col*=1.0-0.10*halo;
+    vec3 track=mix(col,LG_DARK,0.56);
+    track=mix(track,LG_WHITE,0.23*stroke(d+0.6,1.0));
+    col=mix(col,track,aaMask(d));
+    if (tabs<0.0) {
+        float label=typography(p-vec2(lgTabX(0.0),196.0),WORD_CLEAR)
+                   +typography(p-vec2(lgTabX(1.0),196.0),WORD_FROST)
+                   +typography(p-vec2(lgTabX(2.0),196.0),WORD_INK);
+        col=mix(col,LG_WHITE,0.91*sat(label));
+    }
+    if (slider<0.0) {
+        float x=p.x-LG_TRACK_X;
+        float bar=lgBox(vec2(x-LG_TRACK_LENGTH*0.5,p.y-256.0),vec2(LG_TRACK_LENGTH*0.5,4.0),4.0);
+        float activePart=aaMask(x-LG_VALUE*LG_TRACK_LENGTH);
+        col=mix(col,mix(mix(col,LG_WHITE,0.26),LG_BLUE,activePart),aaMask(bar));
+    }
+    gl_FragColor=vec4(col,base.a);
+}

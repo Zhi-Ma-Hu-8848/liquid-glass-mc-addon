@@ -1,0 +1,270 @@
+// __multiversion__
+#ifdef GL_ES
+precision highp float;
+precision highp int;
+#elif __VERSION__ < 130
+#define highp
+#define mediump
+#define lowp
+#endif
+#include "lg_shared.h"
+#include "lg_gallery.h"
+#include "lg_optics.h"
+
+// Draw one original glass surface per pixel. Parts of the same button group share an SDF.
+vec4 box;
+float id;
+float body; // 0 button, 1 solid, 2 droplet, 3 field, 4 card, 5 panel
+float radius;
+vec2 lens;
+float lensType; // 1 segment, 2 range, 3 switch, 4 confirmation, 5 tick
+vec2 origin;
+
+void surface(vec4 bounds,float target,float mode) {
+    box=bounds;
+    id=target;
+    body=mode;
+}
+void segment(vec4 b,float n,vec2 value,float target) {
+    lensType=1.0;
+    lens=value;
+    float k=gStep(b,n);
+    surface(vec4(gCenter(b,n,lens.x),k,40.0),target,0.0);
+}
+void basic(vec2 p) {
+    if(p.x<298.0) {
+        if(p.y<333.0) {
+            surface(BOX_CARD,ID_CARD,4.0);
+            radius=27.0;
+        } else {
+            lensType=4.0;
+            lens=vec2(gPair(G_D.w).x,gPair(G_T.w).y);
+            surface(vec4(24.0+232.0*lens.x,398.0,40.0,40.0),ID_HOLD,0.0);
+        }
+    } else if(p.x<614.0) {
+        if(p.y<218.0) {
+            if(p.x<482.0) surface(BOX_STAR,ID_STAR,G_FAV?1.0:0.0);
+            else if(p.x<542.0) surface(BOX_SNAP,ID_SNAP,0.0);
+            else surface(BOX_RESTORE,ID_RESTORE,0.0);
+        } else if(p.y<338.0) {
+            float which=G_ID>=ID_MINUS && G_ID<=ID_GROUP?G_ID:ID_GROUP;
+            surface(BOX_GROUP,which,0.0);
+        } else surface(BOX_SAVE,ID_SAVE,2.0);
+    } else {
+        if(p.y<218.0) segment(BOX_STYLE,3.0,G_TABS,ID_STYLE);
+        else if(p.y<338.0) {
+            lensType=2.0;
+            lens=G_RANGE;
+            vec2 size=mix(vec2(33.0,17.0),vec2(61.25,30.0),lens.y);
+            float inset=.5*size.x*(1.0-.44*sat(lens.y));
+            float x=650.0+clamp(lens.x*188.0-5.5*sat(lens.y),inset,188.0-inset);
+            surface(vec4(x,278.0,size),ID_RANGE,0.0);
+        } else if(p.x<775.0) {
+            lensType=3.0;
+            lens=gPair(G_D.z);
+            surface(vec4(650.0+30.0*lens.x,398.0,30.0,30.0),ID_LIVE,0.0);
+        } else {
+            lensType=5.0;
+            lens=gPair(G_T.w);
+            surface(gDial(),ID_DIAL,0.0);
+            radius=8.5;
+        }
+    }
+}
+void fields(vec2 p) {
+    if(p.x<403.0) {
+        if(p.y<218.0) surface(BOX_SEARCH,ID_SEARCH,3.0);
+        else if(p.y<338.0) {
+            if(p.x<316.0) {
+                surface(BOX_INPUT,ID_INPUT,3.0);
+                box.x+=G_D.z;
+            } else surface(BOX_SUBMIT,ID_SUBMIT,1.0);
+        } else surface(BOX_SELECT,ID_SELECT,0.0);
+    } else if(p.y<361.0) {
+        surface(BOX_REEL,ID_REEL,5.0);
+        radius=26.0;
+    } else if(p.x<564.0) surface(BOX_NOW,ID_NOW,0.0);
+    else surface(BOX_PICK,ID_PICK,1.0);
+}
+void menus(vec2 p) {
+    if(p.x<269.0) {
+        if(p.y<218.0) surface(BOX_DROPDOWN,ID_DROPDOWN,0.0);
+        else if(p.y<338.0) surface(BOX_POPOVER,ID_POPOVER,0.0);
+        else surface(BOX_MENU,ID_MENU,0.0);
+    } else if(p.x<561.0) {
+        if(p.y<218.0) surface(BOX_DIALOG,ID_DIALOG,0.0);
+        else if(p.y<338.0) surface(BOX_TOAST,ID_TOAST,1.0);
+        else segment(BOX_KIND,3.0,G_TABS,ID_KIND);
+    } else {
+        vec4 a=gFold(0.0);
+        vec4 b=gFold(1.0);
+        if(p.y<a.y+a.w*.5+7.0) surface(a,ID_FOLD0,5.0);
+        else if(p.y<b.y+b.w*.5+7.0) surface(b,ID_FOLD1,5.0);
+        else surface(gFold(2.0),ID_FOLD2,5.0);
+        radius=26.0;
+    }
+}
+void motion(vec2 p) {
+    if(p.x<563.0) {
+        if(p.y<360.0) return;
+        if(p.x<111.0) surface(BOX_PREV,ID_PREV,0.0);
+        else if(p.x<422.0) surface(vec4(266.0,398.0,166.0,48.0),G_ID==ID_PLAY?ID_PLAY:ID_DOTS,0.0);
+        else surface(BOX_NEXT,ID_NEXT,0.0);
+    } else if(p.y<282.0) {
+        float which=G_ID>=ID_LESS && G_ID<=ID_RESET?G_ID:ID_RESET;
+        surface(vec4(752.0,235.0,320.0,48.0),which,0.0);
+    } else if(p.y<369.0) segment(BOX_DIRECTION,3.0,G_TABS,ID_DIRECTION);
+    else surface(BOX_SWEEP,ID_SWEEP,2.0);
+}
+
+void paintLens() {
+    float pc=sat(lens.y);
+    float unit=lensType==2.0?.25:.5;
+    float optics=lensType==2.0?1.0:.9;
+    vec2 swell=vec2(1.0);
+    if(lensType==1.0) swell+=vec2(.12,.35)*lens.y;
+    if(lensType==3.0) swell+=vec2(.56,.4)*lens.y;
+    if(lensType==4.0) swell+=vec2(.20,.14)*lens.y;
+    if(lensType==5.0) {
+        pc=sat(G_ID==ID_DIAL?G_BUTTON.y:0.0);
+        swell+=.11*pc+.16*max(0.0,lens.x-1.0);
+    }
+    lgInit(box.xy,box.zw*.5*swell,unit,radius,pc);
+    uBorderAlpha=0.0;
+    uColor=vec3(.971,.984,1.0);
+    uFrost=1.0-pc;
+    uBevel=mix((lensType==2.0?68.0:80.0)*.42,62.0*optics,pc);
+    uRefract=mix(6.0,37.0,pc)*optics*mix(.06,1.0,pc);
+    uMag=lensType==2.0?0.0:.12*pc;
+    uDisp=.12*pc;
+    uBlurCenter=mix(.35,4.0,uFrost);
+    uBlurEdge=mix(2.2,4.0,uFrost);
+    uShadow*=.40+.6*pc;
+    uShadowSoft*=optics;
+    uShadowOffset*=optics;
+    if(lensType==5.0) {
+        uFrost=.03;
+        uMag=.0;
+        uBevel=9.0;
+        uRefract=4.0;
+        uBorderAlpha=.34;
+        uBorderWidth=2.0;
+        uColor=G_ACCENT;
+    }
+    lgLighting(lensType==5.0?.76:pc,lensType==2.0?0.0:40.0);
+    uRim=mix(.023,.55,pc);
+}
+
+void paintCard() {
+    float unit=box.w/120.0;
+    float light=smoothstep(.0,1.0,1.0-abs(G_TABS.x-1.0));
+    float dark=smoothstep(1.0,2.0,G_TABS.x);
+    float stock=light+dark;
+    lgInit(box.xy,box.zw*.5,unit,27.0,0.0);
+    uColor=mix(mix(G_INK,vec3(.157),dark),LG_WHITE,light);
+    uFrost=.18+.67*light+.44*dark;
+    uRefract=0.0;
+    uRadial=.065*uSize/uUnit*(1.5*sat(G_RANGE.x));
+    uFrostBlur=mix(.95,3.0,stock)/unit;
+    uFrostMix=mix(.58,1.0,stock);
+    uBendCurve=12.0;
+    uEdgeBand=.245;
+    uSaturation=1.5;
+    uDisp=0.0;
+    uBevel=min(uBevel,1.2*uCorners.x);
+    uBand=50.4*uEdgeBand;
+    uBorderAlpha=mix(.64,.45,dark)*(1.0-light);
+    uBorderWidth=1.1/unit;
+    uShadow=.085;
+    uShadowSoft=12.0/unit;
+    uShadowOffset=6.0/unit;
+    lgLighting(mix(1.0,.0001,stock),box.w);
+}
+
+void paintControl() {
+    float unit=min(box.w,60.0)/120.0;
+    bool engaged=G_ID==id;
+    float grow=engaged?G_BUTTON.x:0.0;
+    float pc=engaged?sat(G_BUTTON.y):0.0;
+    float k=body>=3.0?1.0:1.0+min(.064,7.0/box.z)*pc;
+    float sep=0.0;
+    if(body==2.0) sep=clamp(gPair(G_D.w).y,0.0,1.06);
+    if(body==3.0) sep=clamp(id==ID_SEARCH?gPair(G_D.x).x:gPair(G_D.x).y,0.0,1.06);
+    float pull=60.0*sep;
+    vec2 size=vec2(box.z-pull,box.w)*.5*k+vec2(body>=3.0?1.25:2.7)*grow;
+    lgInit(box.xy,size,unit,radius,pc);
+    uFrost=body==5.0?.34:.30;
+    uBorderAlpha=.47;
+    uColor=mix(G_INK,LG_WHITE,.04+.13*sat(grow));
+    uShadow=.13;
+    uShadowOffset=5.0/unit;
+    uShadowSoft=10.0/unit;
+    if(body==1.0 || body==2.0) {
+        uSurface=gBright(G_THEME);
+        uColor=G_ACCENT;
+        uTextured=0.0;
+        uBorderAlpha=.30;
+    }
+    if(body==3.0) {
+        float focused=gFlag(G_D.y,id==ID_SEARCH?1.0:2.0);
+        bool error=id==ID_INPUT && gFlag(G_D.y,16.0)>.5;
+        uFrost=.45;
+        uBorder=error?vec3(1.0,.41,.37):mix(LG_WHITE,gBright(G_THEME),focused);
+        uBorderWidth=(error?1.8:1.0+.85*focused)/unit;
+        uBorderAlpha=error?1.0:.41+.55*focused;
+    }
+    if(body==5.0) {
+        uRefract=25.0;
+        uFrostBlur=1.45/unit;
+        uFrostMix=.62;
+    }
+    if(sep>.001) {
+        uBodyX=-.5*pull*k/unit;
+        float dropX=(box.z-48.0)*.5*k;
+        float neck=16.32*smoothstep(0.0,.15,sep)*(1.0-smoothstep(.8,1.0,sep));
+        float dip=length(vec2(size.y,pull*k*.5))-size.y;
+        uDrop=vec3(dropX,size.y,mix(neck,min(neck,4.0*dip),pc))/unit;
+    }
+    if(engaged) {
+        vec2 pt=(G_POS-box.xy)/unit;
+        if(length(pt)>1.0) uLightDir=normalize(pt);
+        uLightMix=pc;
+        uGlow=vec4(pt,min(box.z,132.0)/unit,pc*1.8);
+        uLight=vec4(pt,min(box.z,144.0)/unit,pc*.18);
+    }
+    lgLighting(1.0,uTextured>.5?min(80.0,box.w):0.0);
+}
+void main() {
+#if __VERSION__ >= 300
+    uSize=vec2(textureSize(TEXTURE_3,0));
+#else
+    uSize=floor(1.0/max(abs(vec2(dFdx(uv.x),dFdy(uv.y))),vec2(.00001))+.5);
+#endif
+    vec2 p=lgLocal(uSize);
+    vec4 base=texture2D(TEXTURE_3,uv);
+    box=vec4(0.0);
+    id=0.0;
+    body=0.0;
+    radius=999.0;
+    lensType=0.0;
+    lens=vec2(0.0);
+    if(p.y<86.0) {
+        if(p.x<698.0) segment(BOX_NAV,4.0,G_NAV,ID_NAV);
+        else if(p.x<858.0) surface(BOX_CLOCK,ID_CLOCK,0.0);
+        else surface(BOX_EXIT,ID_EXIT,0.0);
+    } else if(G_PAGE==0.0) basic(p);
+    else if(G_PAGE==1.0) fields(p);
+    else if(G_PAGE==2.0) menus(p);
+    else motion(p);
+    vec2 gap=abs(p-box.xy)-box.zw*.5;
+    if(id<.5 || max(gap.x,gap.y)>28.0) {
+        gl_FragColor=base;
+        return;
+    }
+    if(lensType>.0) paintLens();
+    else if(body==4.0) paintCard();
+    else paintControl();
+    lgPaint();
+    gl_FragColor=vec4(outColor.rgb+base.rgb*(1.0-outColor.a),base.a);
+}
+
